@@ -6,6 +6,7 @@ import FilterBar from './components/FilterBar'
 import TrackTable from './components/TrackTable'
 import TrackDetails from './components/TrackDetails'
 import BottomPlayer from './components/BottomPlayer'
+import MobileTabBar from './components/MobileTabBar'
 import CrateList from './components/CrateList'
 import EmptyState from './components/EmptyState'
 import SwipeMode from './components/SwipeMode'
@@ -13,6 +14,7 @@ import TrackCollectionView from './components/TrackCollectionView'
 import ToastViewport from './components/ToastViewport'
 import HowItWorks from './components/HowItWorks'
 import ApiQuotaOverlay from './components/ApiQuotaOverlay'
+import { BsXLg } from 'react-icons/bs'
 import { getDemoTracks } from './data/demoTracks'
 
 import {
@@ -82,6 +84,7 @@ const DEFAULT_SEARCH_STATUS = {
 }
 
 const LAZY_DISCOVERY_REMAINING_THRESHOLD = 6
+const WIDE_LAYOUT_QUERY = '(min-width: 1280px)'
 const TOAST_EXIT_MS = 220
 const RATE_LIMIT_PREVIEW_WINDOW_MS = 10 * 1000
 
@@ -249,6 +252,10 @@ function App() {
   const [allTracks, setAllTracks] = useState([])
   const [trackCatalog, setTrackCatalog] = useState({})
   const [selectedTrackId, setSelectedTrackId] = useState(null)
+  const [isWideLayout, setIsWideLayout] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia?.(WIDE_LAYOUT_QUERY).matches
+  ))
+  const [isDetailsSheetOpen, setIsDetailsSheetOpen] = useState(false)
   const [currentTrackId, setCurrentTrackId] = useState(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [playbackCommand, setPlaybackCommand] = useState({ id: 0, trackId: null, shouldPlay: false })
@@ -362,6 +369,40 @@ function App() {
         .filter((item) => item.track),
     [history, tracksById],
   )
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.(WIDE_LAYOUT_QUERY)
+
+    if (!mediaQuery) {
+      return undefined
+    }
+
+    const handleChange = (event) => {
+      setIsWideLayout(event.matches)
+
+      if (event.matches) {
+        setIsDetailsSheetOpen(false)
+      }
+    }
+
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
+  }, [])
+
+  useEffect(() => {
+    if (!isDetailsSheetOpen) {
+      return undefined
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsDetailsSheetOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isDetailsSheetOpen])
 
   useEffect(() => {
     if (location.pathname === '/') {
@@ -748,6 +789,14 @@ function App() {
   function handleSelectTrack(trackId) {
     setSelectedTrackId(trackId)
     appendHistory(trackId, 'selected')
+  }
+
+  function handleInspectTrack(trackId) {
+    handleSelectTrack(trackId)
+
+    if (!isWideLayout) {
+      setIsDetailsSheetOpen(true)
+    }
   }
 
   function syncSwipeQueueToTrack(trackId) {
@@ -1318,8 +1367,8 @@ function App() {
       } ${shouldUseSwipeTheme ? 'theme-swipe' : ''} ${
         shouldApplySwipeDarkMode ? 'theme-swipe-dark' : ''
       } ${activeScreen === 'digger' ? 'discover-tooltips-disabled' : ''
-      }`}
-      style={{ height: `calc(100dvh - ${playerReservedHeight}px)`, ...swipeThemeStyle }}
+      } ${shouldApplyChromeDarkMode ? 'ui-dark' : ''}`}
+      style={{ height: `calc(100dvh - ${playerReservedHeight}px)`, '--ui-player-h': `${playerReservedHeight}px`, ...swipeThemeStyle }}
     >
       <Sidebar
         activeScreen={activeScreen}
@@ -1333,28 +1382,29 @@ function App() {
         onSetSeed={handleSetDiscoverySeed}
       />
 
-      <section className="flex h-full min-h-0 min-w-0 flex-col border-l border-zinc-300/90">
+      <section className="ui-content flex h-full min-h-0 min-w-0 flex-col">
         <TopNav
           activeScreen={activeScreen}
-          onScreenChange={handleScreenChange}
           isDarkMode={shouldApplyChromeDarkMode}
           isDemoMode={isDemoMode}
           onToggleTheme={() => setIsDarkMode((prev) => !prev)}
           searchRateLimit={visibleSearchRateLimit}
+          crateSeed={currentDiscoverySeed}
+          onRegenerateSeed={handleRegenerateSeed}
         />
 
         <div
           className={[
             'grid min-h-0 flex-1 overflow-hidden',
             activeScreen === 'digger'
-              ? 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem]'
+              ? 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_21rem]'
               : 'grid-cols-1',
           ].join(' ')}
         >
           <main
             className={[
+              'ui-main',
               activeScreen === 'swipe' ? 'min-h-0 overflow-hidden' : 'min-h-0 overflow-y-auto',
-              activeScreen === 'digger' ? 'border-r border-zinc-300/90' : '',
             ].join(' ')}
           >
             <Routes>
@@ -1365,7 +1415,7 @@ function App() {
                 element={
                   <div className="space-y-4">
                     {shouldShowSearchNotice && (
-                      <div className="flex flex-col gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="ui-notice flex flex-col gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
                         <span>{searchStatus.message}</span>
                         {isDemoMode && (
                           <button
@@ -1391,7 +1441,7 @@ function App() {
                     <TrackTable
                       tracks={filteredTracks}
                       isLoading={isLoadingTracks}
-                      onSelectTrack={handleSelectTrack}
+                      onSelectTrack={handleInspectTrack}
                       onToggleTrackPlayback={handleToggleTrackPlayback}
                       selectedTrackId={selectedTrackId}
                       currentTrackId={currentTrackId}
@@ -1492,7 +1542,7 @@ function App() {
                     <header className="flex items-center justify-between border-b border-zinc-200 pb-3">
                       <h2 className="text-lg font-semibold">Your Discovery History</h2>
                       <span className="mono text-xs text-zinc-500">
-                        {historyItems.length} tracks
+                        {historyItems.length} {historyItems.length === 1 ? 'track' : 'tracks'}
                       </span>
                     </header>
 
@@ -1556,7 +1606,7 @@ function App() {
             </Routes>
           </main>
 
-          {activeScreen === 'digger' && (
+          {activeScreen === 'digger' && isWideLayout && (
             <TrackDetails
               track={selectedTrack}
               isPlaying={isPlaying && currentTrackId === selectedTrack?.id}
@@ -1601,7 +1651,44 @@ function App() {
         onHeightChange={setPlayerReservedHeight}
         hideSwipeActions={activeScreen === 'swipe'}
         isDarkMode={shouldApplyChromeDarkMode}
+        mobileNav={<MobileTabBar activeScreen={activeScreen} onScreenChange={handleScreenChange} />}
       />
+
+      {activeScreen === 'digger' && !isWideLayout && isDetailsSheetOpen && selectedTrack && (
+        <div className="ui-sheet" role="dialog" aria-modal="true" aria-label="Track details">
+          <button
+            type="button"
+            className="ui-raw ui-sheet-backdrop"
+            aria-label="Close track details"
+            onClick={() => setIsDetailsSheetOpen(false)}
+          />
+          <div className="ui-sheet-panel">
+            <div className="ui-sheet-handle-row">
+              <span className="ui-sheet-handle" aria-hidden="true" />
+              <button
+                type="button"
+                className="ui-raw ui-icon-button ui-sheet-close"
+                aria-label="Close track details"
+                onClick={() => setIsDetailsSheetOpen(false)}
+              >
+                <BsXLg className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <TrackDetails
+              track={selectedTrack}
+              isPlaying={isPlaying && currentTrackId === selectedTrack?.id}
+              isPlaybackLoading={Boolean(selectedTrack && playbackLoadingTrackId === selectedTrack.id)}
+              onToggleTrackPlayback={handleToggleTrackPlayback}
+              onLikeTrack={handleLikeTrack}
+              playlists={crates}
+              onAddToPlaylist={handleAddTrackToPlaylist}
+              onCreatePlaylist={handleCreatePlaylist}
+              isLiked={Boolean(selectedTrack && likedTrackIdSet.has(selectedTrack.id))}
+              onStartDigging={handleStartDigging}
+            />
+          </div>
+        </div>
+      )}
 
       <ToastViewport toasts={toasts} onDismiss={dismissToast} />
 

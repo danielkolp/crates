@@ -1,19 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { BsArrowRepeat } from 'react-icons/bs'
 import { publicAsset } from '../utils/assetUrl'
+import { NAV_ITEMS } from './navItems'
 
 const LIGHT_LOGO_SRC = publicAsset('images/logo.png')
 const DARK_LOGO_SRC = publicAsset('images/logo-darkmode.png')
-const GEM_ICON_SRC = publicAsset('images/diamond.png')
-
-const NAV_ITEMS = [
-  { id: 'digger', label: 'Discover' },
-  { id: 'swipe', label: 'Swipe Mode' },
-  { id: 'crates', label: 'Playlists' },
-  { id: 'liked', label: 'Liked' },
-  { id: 'gems', label: 'Gems', icon: GEM_ICON_SRC },
-  { id: 'history', label: 'History' },
-  { id: 'how-it-works', label: 'How It Works' },
-]
 
 const GENRE_BPM = {
   'uk garage': 132,
@@ -233,80 +224,77 @@ function Sidebar({
   }
 
   return (
-    <aside className={`relative z-40 hidden h-full border-r border-zinc-200/40 bg-zinc-50/70 lg:flex lg:w-[15rem] lg:flex-col ${isDarkMode ? 'theme-dark-chrome' : ''}`}>
-      <div className="border-b border-zinc-200/30 px-5 py-6">
-        <div className="flex items-center justify-center">
-          <img
-            ref={logoRef}
-            src={isDarkMode ? DARK_LOGO_SRC : LIGHT_LOGO_SRC}
-            alt="Crate Digger"
-            className="h-28 w-28 will-change-transform"
-            loading="eager"
-            decoding="sync"
-            fetchPriority="high"
-          />
-        </div>
+    <aside className={`ui-sidebar relative z-40 hidden h-full lg:flex lg:w-[15rem] lg:flex-col ${isDarkMode ? 'theme-dark-chrome' : ''}`}>
+      <div className="flex items-center justify-center px-5 pb-4 pt-6">
+        <img
+          ref={logoRef}
+          src={isDarkMode ? DARK_LOGO_SRC : LIGHT_LOGO_SRC}
+          alt="Crate Digger"
+          className="h-24 w-24 will-change-transform"
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+        />
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-8">
-        <div>
-          <p className="mb-4 px-2 text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">Navigate</p>
-          <div className="space-y-2">
-            {NAV_ITEMS.map((item) => (
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Main">
+        <p className="ui-eyebrow mb-2 px-3">Navigate</p>
+        <div className="space-y-0.5">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon
+            const isActive = activeScreen === item.id
+
+            return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onScreenChange(item.id)}
                 className={[
-                  'tooltip-anchor tooltip-bottom flex w-full items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2.5 text-left text-sm font-medium transition',
-                  item.id === 'gems'
-                    ? activeScreen === item.id
-                      ? 'gems-tab gems-tab-active bg-amber-50 text-amber-900 shadow-[inset_2px_0_0_#f59e0b]'
-                      : 'gems-tab gems-tab-inactive text-amber-700 hover:bg-amber-50'
-                    : activeScreen === item.id
-                      ? 'is-nav-active bg-white/80 text-zinc-950'
-                      : 'text-zinc-500 hover:bg-white/70 hover:text-zinc-900',
+                  'ui-raw ui-nav-item',
+                  isActive ? 'is-active' : '',
+                  item.isGem ? 'is-gem' : '',
                 ].join(' ')}
-                data-tooltip={`Go to ${item.label}`}
+                aria-current={isActive ? 'page' : undefined}
               >
-                <span className="flex items-center gap-2">
-                  {item.icon && <img src={item.icon} alt="" className="h-4 w-4" />}
-                  {item.label}
-                </span>
+                <Icon className="ui-nav-icon" aria-hidden="true" />
+                <span className="truncate">{item.label}</span>
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
-      </div>
+      </nav>
 
       {displaySeed && (
-        <div className="px-5 pb-5">
-          <div className="space-y-2">
+        <div className="px-3 pb-4">
+          <div className="ui-seed-card">
             <button
               type="button"
               onClick={handleCopySeed}
-              className="mono block w-full border-0 bg-transparent p-0 text-left text-[11px] leading-4 text-zinc-400 opacity-70 transition hover:text-zinc-700 hover:opacity-100"
+              className="ui-raw ui-seed-value mono"
               aria-label={`Copy crate seed ${displaySeed}`}
+              title="Copy seed"
             >
-              <span className="block break-all">{seedCopied ? 'Seed copied' : `Seed: ${displaySeed}`}</span>
+              <span className="ui-eyebrow block">{seedCopied ? 'Copied' : 'Seed'}</span>
+              <span className="block break-all">{displaySeed}</span>
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={onRegenerateSeed}
-                className="mono shrink-0 rounded border border-zinc-300 px-1.5 py-0.5 text-[10px] font-medium lowercase leading-4 text-zinc-500 transition hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
+                className="ui-raw ui-chip-button"
               >
-                regen
+                <BsArrowRepeat className="h-3.5 w-3.5" aria-hidden="true" />
+                New crate
               </button>
 
               {isSetSeedVisible && (
                 <button
                   type="button"
                   onClick={onSetSeed}
-                  className="mono shrink-0 rounded border border-zinc-300 px-1.5 py-0.5 text-[10px] font-medium lowercase leading-4 text-zinc-500 transition hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
+                  className="ui-raw ui-chip-button"
                 >
-                  set seed
+                  Set seed
                 </button>
               )}
             </div>

@@ -99,7 +99,7 @@ function CrateList({
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="mono rounded-full border border-zinc-300 px-3 py-1 text-xs text-zinc-600">
-            {totalTracks} saved tracks
+            {totalTracks} saved {totalTracks === 1 ? 'track' : 'tracks'}
           </span>
           <button
             type="button"

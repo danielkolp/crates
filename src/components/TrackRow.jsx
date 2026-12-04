@@ -154,6 +154,7 @@ function TrackRow({
   onLikeTrack,
   onRemoveFromLiked,
   onPlay,
+  onSelect,
 }) {
   const [shareOpen, setShareOpen] = useState(false)
   const titleParts = splitTrackTitle(track.title)
@@ -209,8 +210,10 @@ function TrackRow({
           'track-row track-table-grid grid w-full px-3 py-4 text-left transition',
           shouldThemeRow ? 'track-row-themed' : '',
           isPlaying ? 'track-row-playing' : '',
+          onSelect ? 'cursor-pointer' : '',
         ].join(' ')}
         style={themedRowStyle}
+        onClick={onSelect}
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="track-row-art-wrap block h-10 w-10 shrink-0">
@@ -264,7 +267,7 @@ function TrackRow({
         </div>
 
         <span className="track-row-artist hidden self-center truncate text-sm text-zinc-400 md:block">{track.artist}</span>
-        <span className="track-row-views self-center text-sm tabular-nums text-zinc-400">{compactNumber(track.views)}</span>
+        <span className="track-row-views track-table-views self-center text-sm tabular-nums text-zinc-400">{compactNumber(track.views)}</span>
 
         <span className="self-center justify-self-end">
           <span className={`track-row-gem-score inline-flex min-w-10 justify-end text-sm font-medium tabular-nums ${getGemScoreClass(track.gemScore)}`}>

@@ -78,7 +78,7 @@ function TrackCollectionView({
 
         <div className="flex items-center gap-2">
           <span className="mono rounded-full border border-zinc-300 px-3 py-1 text-xs text-zinc-600">
-            {tracks.length} tracks
+            {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
           </span>
           <button
             type="button"

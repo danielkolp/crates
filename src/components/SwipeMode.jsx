@@ -622,7 +622,7 @@ function SwipeMode({
           <div className={`h-8 w-28 ${skeletonLineClass}`} />
         </header>
 
-        <article className={`swipe-workspace grid min-h-0 flex-1 grid-cols-1 gap-3 rounded-2xl border p-2 md:grid-cols-[18rem_minmax(24rem,1fr)_20rem] md:p-3 ${isDarkMode ? 'border-white/15 bg-black/50' : 'border-zinc-200 bg-zinc-50'}`}>
+        <article className={`swipe-workspace grid min-h-0 flex-1 grid-cols-1 gap-3 rounded-2xl border p-2 xl:grid-cols-[18rem_minmax(24rem,1fr)_20rem] md:p-3 ${isDarkMode ? 'border-white/15 bg-black/50' : 'border-zinc-200 bg-zinc-50'}`}>
           <div className={`h-full ${skeletonBlockClass}`} />
           <div className="min-h-0 space-y-3 overflow-hidden">
             <div className={`swipe-skeleton-card mx-auto w-full max-w-xl ${skeletonBlockClass}`} />
@@ -643,7 +643,7 @@ function SwipeMode({
       <section className={`panel grid h-full min-h-0 place-items-center p-8 ${isDarkMode ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-900'}`}>
         <div className="space-y-2 text-center">
           <p className="text-2xl font-semibold">No tracks in queue</p>
-          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>Use the "regen" button on the bottom left to refill the crate.</p>
+          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>Hit "New crate" to refill it with fresh digs.</p>
         </div>
       </section>
     )
@@ -688,7 +688,7 @@ function SwipeMode({
 
       <article
         className={[
-          'swipe-workspace relative isolate mx-auto grid min-h-0 flex-1 w-full max-w-7xl grid-cols-1 gap-3 rounded-2xl border p-2 md:grid-cols-[18rem_minmax(24rem,1fr)_20rem] md:p-3',
+          'swipe-workspace relative isolate mx-auto grid min-h-0 flex-1 w-full max-w-7xl grid-cols-1 gap-3 rounded-2xl border p-2 xl:grid-cols-[18rem_minmax(24rem,1fr)_20rem] md:p-3',
           darkFallbackActive ? 'border-white/15 bg-black/50' : 'border-zinc-200 bg-zinc-50',
         ].join(' ')}
         style={articleStyle}

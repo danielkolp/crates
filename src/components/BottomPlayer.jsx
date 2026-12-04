@@ -201,6 +201,7 @@ function BottomPlayer({
   onHeightChange,
   hideSwipeActions = false,
   isDarkMode = false,
+  mobileNav = null,
 }) {
   const [isPlayerReady, setIsPlayerReady] = useState(false)
   const [isScrubbing, setIsScrubbing] = useState(false)
@@ -855,146 +856,16 @@ function BottomPlayer({
     }
   }, [isPlayerReady, volume])
 
-  const footerClassName = [
-    'fixed bottom-0 left-0 right-0 z-30 border-t backdrop-blur-md',
-    isDarkMode ? 'border-white/60 bg-black text-white' : 'border-zinc-300 bg-zinc-50/95 text-zinc-900',
-  ].join(' ')
+  const footerClassName = `ui-player ${isDarkMode ? 'is-dark' : ''}`
   const rangeThemeClass = isDarkMode ? 'range-control-dark' : ''
   const displayVolume = clampPercent(volume)
-
-  if (!currentTrack) {
-    return (
-      <footer ref={footerRef} className={footerClassName}>
-        <div className="mx-auto grid max-w-[120rem] grid-cols-1 gap-2 px-4 py-2 md:grid-cols-[minmax(0,18rem)_1fr_auto] md:items-center md:gap-5 md:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              className={[
-                'grid h-10 w-10 shrink-0 place-items-center rounded-lg border',
-                isDarkMode ? 'border-white/60 bg-zinc-950 text-zinc-300' : 'border-zinc-300 bg-white text-zinc-500',
-              ].join(' ')}
-            >
-              <PlayIcon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">No track loaded</p>
-              <p className={`truncate text-xs ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>
-                Waiting for the first discovery.
-              </p>
-              <p className={`truncate text-[11px] ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>
-                Player idle
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-center gap-4">
-              {!hideSwipeActions && (
-                <button
-                  type="button"
-                  disabled
-                  className={[
-                    'grid h-8 w-8 place-items-center rounded-full border opacity-50',
-                    isDarkMode ? 'border-white/60 bg-black' : 'border-zinc-300 bg-white',
-                  ].join(' ')}
-                  aria-label="Skip unavailable"
-                >
-                  <img src={SKIP_ICON_SRC} alt="" className="h-5 w-5" draggable={false} />
-                </button>
-              )}
-              <button
-                type="button"
-                disabled
-                className={[
-                  'grid h-8 w-8 place-items-center rounded-full border opacity-50',
-                  isDarkMode ? 'border-white/60 bg-black text-white' : 'border-zinc-300 bg-white text-zinc-500',
-                ].join(' ')}
-                aria-label="Play unavailable"
-              >
-                <PlayIcon />
-              </button>
-              {!hideSwipeActions && (
-                <button
-                  type="button"
-                  disabled
-                  className={[
-                    'grid h-8 w-8 place-items-center rounded-full border opacity-50',
-                    isDarkMode ? 'border-white/60 bg-black' : 'border-zinc-300 bg-white',
-                  ].join(' ')}
-                  aria-label="Save unavailable"
-                >
-                  <img src={SAVE_ICON_SRC} alt="" className="h-5 w-5" draggable={false} />
-                </button>
-              )}
-              {!hideSwipeActions && (
-                <button
-                  type="button"
-                  disabled
-                  className={[
-                    'grid h-8 w-8 place-items-center rounded-full border opacity-50',
-                    isDarkMode ? 'border-white/60 bg-black' : 'border-zinc-300 bg-white',
-                  ].join(' ')}
-                  aria-label="Gem unavailable"
-                >
-                  <img src={GEM_ICON_SRC} alt="" className="h-5 w-5" draggable={false} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className={`mono w-10 text-right text-xs ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>0:00</span>
-              <div className="flex flex-1 items-center">
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  value="0"
-                  readOnly
-                  disabled
-                  className={`range-control ${rangeThemeClass}`}
-                  style={{ '--range-fill': '0%' }}
-                  aria-label="Playback progress unavailable"
-                />
-              </div>
-              <span className={`mono w-10 text-xs ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>0:00</span>
-              <label className={`ml-1 flex items-center gap-2 opacity-70 ${isDarkMode ? 'text-white' : 'text-zinc-600'}`}>
-                <VolumeIcon volume={volume} />
-                <div className="flex w-24 items-center">
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={displayVolume}
-                    readOnly
-                    disabled
-                    className={`range-control range-control-compact ${rangeThemeClass}`}
-                    style={{ '--range-fill': `${displayVolume}%` }}
-                    aria-label="Volume unavailable"
-                  />
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-3">
-            <span
-              className={[
-                'mono rounded-lg border px-2 py-1 text-xs',
-                isDarkMode ? 'border-white/60 bg-black text-white' : 'border-zinc-300 bg-white text-zinc-600',
-              ].join(' ')}
-            >
-              Queue {queueCount}
-            </span>
-          </div>
-        </div>
-      </footer>
-    )
-  }
+  const hasTrack = Boolean(currentTrack)
+  const swipeActionsDisabled = !hasTrack || !canSwipeActions
 
   const totalSeconds = trackDurationSeconds
   const displayProgress = isScrubbing && scrubPercent !== null ? scrubPercent : progress
   const elapsedSeconds = (displayProgress / 100) * totalSeconds
-  const durationLabel = totalSeconds > 0 ? formatTime(totalSeconds) : currentTrack.duration
+  const durationLabel = totalSeconds > 0 ? formatTime(totalSeconds) : currentTrack?.duration || '0:00'
 
   function applySeekPercent(nextPercent) {
     const clampedPercent = clampPercent(nextPercent)
@@ -1059,167 +930,164 @@ function BottomPlayer({
     onVolumeChange?.(clampedVolume)
   }
 
+  const swipeDupClass = hideSwipeActions ? 'ui-swipe-dup' : ''
+
+  const skipButton = (
+    <button
+      type="button"
+      onClick={onSwipeSkip}
+      disabled={swipeActionsDisabled}
+      className={`ui-raw ui-player-action is-skip tooltip-anchor ${swipeDupClass}`}
+      aria-label="Skip track"
+      data-tooltip="Skip track (same as swipe left)"
+    >
+      <img src={SKIP_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
+    </button>
+  )
+
+  const saveButton = (
+    <button
+      type="button"
+      onClick={onSwipeSave}
+      disabled={swipeActionsDisabled}
+      className={`ui-raw ui-player-action is-save tooltip-anchor ${swipeDupClass} ${isSwipeTrackLiked ? 'is-on' : ''}`}
+      aria-label={isSwipeTrackLiked ? 'Saved to liked' : 'Save track'}
+      data-tooltip={isSwipeTrackLiked ? 'Saved to liked' : 'Save to liked tracks (same as swipe right)'}
+    >
+      <img src={SAVE_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
+    </button>
+  )
+
+  const gemButton = (
+    <button
+      type="button"
+      onClick={onSwipeGem}
+      disabled={swipeActionsDisabled}
+      className={`ui-raw ui-player-action is-gem tooltip-anchor ${swipeDupClass}`}
+      aria-label="Gem track"
+      data-tooltip="Mark as gem (same as swipe down)"
+    >
+      <img src={GEM_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
+    </button>
+  )
+
+  const playButton = (
+    <button
+      type="button"
+      onClick={handleTogglePlayClick}
+      disabled={!hasTrack}
+      className="ui-raw ui-player-play tooltip-anchor"
+      aria-label={!hasTrack ? 'Play unavailable' : isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause' : 'Play'}
+      data-tooltip={!hasTrack ? '' : isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause playback' : 'Play track'}
+    >
+      {isPlaybackLoading ? (
+        <span className="playback-loading-spinner playback-loading-spinner-sm" aria-hidden="true" />
+      ) : isPlaying ? (
+        <PauseIcon />
+      ) : (
+        <PlayIcon />
+      )}
+    </button>
+  )
+
   return (
     <footer
       ref={footerRef}
       className={footerClassName}
     >
-      <div className="mx-auto grid max-w-[120rem] grid-cols-1 gap-2 px-4 py-2 md:grid-cols-[minmax(0,18rem)_1fr_auto] md:items-center md:gap-5 md:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <img
-            src={currentTrack.artworkUrl}
-            alt={currentTrack.title}
-            className={`aspect-square h-10 w-10 rounded-lg border object-cover ${isDarkMode ? 'border-white/60' : 'border-zinc-300'}`}
-            loading="lazy"
-          />
+      <div className="ui-player-inner">
+        <div className="ui-player-track">
+          {hasTrack ? (
+            <img
+              src={currentTrack.artworkUrl}
+              alt={currentTrack.title}
+              className="ui-player-art"
+              loading="lazy"
+            />
+          ) : (
+            <span className="ui-player-art ui-player-art-empty" aria-hidden="true">
+              <PlayIcon className="h-4 w-4" />
+            </span>
+          )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{currentTrack.title}</p>
-            <p className={`truncate text-xs ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>{currentTrack.artist}</p>
-            <p className={`truncate text-[11px] ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>{currentTrack.channelTitle}</p>
+            <p className="ui-player-title">{hasTrack ? currentTrack.title : 'No track loaded'}</p>
+            <p className="ui-player-sub">{hasTrack ? currentTrack.artist : 'Waiting for the first discovery.'}</p>
+            {hasTrack && currentTrack.channelTitle && (
+              <p className="ui-player-sub ui-player-channel">{currentTrack.channelTitle}</p>
+            )}
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-center gap-4">
-            {!hideSwipeActions && (
-              <button
-                type="button"
-                onClick={onSwipeSkip}
-                disabled={!canSwipeActions}
-                className={[
-                  'tooltip-anchor grid h-8 w-8 place-items-center rounded-full border transition disabled:cursor-not-allowed disabled:opacity-50',
-                  isDarkMode
-                    ? 'border-red-400 bg-red-500 text-white hover:bg-red-400'
-                    : 'border-red-500 bg-red-500 text-white hover:bg-red-400',
-                ].join(' ')}
-                aria-label="Skip track"
-                data-tooltip="Skip track (same as swipe left)"
-              >
-                <img src={SKIP_ICON_SRC} alt="" className="h-5 w-5" draggable={false} />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleTogglePlayClick}
-              className={[
-                'tooltip-anchor grid h-8 w-8 place-items-center rounded-full border transition',
-                isDarkMode
-                  ? 'border-white/60 bg-black text-white hover:bg-zinc-900'
-                  : 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-700',
-              ].join(' ')}
-              aria-label={isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause' : 'Play'}
-              data-tooltip={isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause playback' : 'Play track'}
-            >
-              {isPlaybackLoading ? (
-                <span className="playback-loading-spinner playback-loading-spinner-sm" aria-hidden="true" />
-              ) : isPlaying ? (
-                <PauseIcon />
-              ) : (
-                <PlayIcon />
-              )}
-            </button>
-            {!hideSwipeActions && (
-              <button
-                type="button"
-                onClick={onSwipeSave}
-                disabled={!canSwipeActions}
-                className={[
-                  'tooltip-anchor grid h-8 w-8 place-items-center rounded-full border transition disabled:cursor-not-allowed disabled:opacity-50',
-                  isSwipeTrackLiked
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                    : isDarkMode
-                      ? 'border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-500'
-                      : 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-500',
-                ].join(' ')}
-                aria-label={isSwipeTrackLiked ? 'Saved to liked' : 'Save track'}
-                data-tooltip={isSwipeTrackLiked ? 'Saved to liked' : 'Save to liked tracks (same as swipe right)'}
-              >
-                <img src={SAVE_ICON_SRC} alt="" className="h-5 w-5" draggable={false} />
-              </button>
-            )}
-            {!hideSwipeActions && (
-              <button
-                type="button"
-                onClick={onSwipeGem}
-                disabled={!canSwipeActions}
-                className={[
-                  'tooltip-anchor grid h-8 w-8 place-items-center rounded-full border transition disabled:cursor-not-allowed disabled:opacity-50',
-                  isDarkMode
-                    ? 'border-amber-400 bg-amber-400 text-zinc-950 hover:bg-amber-300'
-                    : 'border-amber-400 bg-amber-300 text-amber-950 hover:bg-amber-200',
-                ].join(' ')}
-                aria-label="Gem track"
-                data-tooltip="Mark as gem (same as swipe down)"
-              >
-                <img src={GEM_ICON_SRC} alt="" className="h-5 w-5" draggable={false} />
-              </button>
-            )}
-          </div>
+        <div className="ui-player-controls">
+          {skipButton}
+          {playButton}
+          {saveButton}
+          {gemButton}
+        </div>
 
-          <div className="flex items-center gap-2">
-            <span className={`mono w-10 text-right text-xs ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>{formatTime(elapsedSeconds)}</span>
-            <div
-              className="tooltip-anchor flex flex-1 items-center"
-              data-tooltip="Drag to scrub through the current track"
-            >
+        <div className="ui-player-progress">
+          <span className="ui-player-time mono text-right">{formatTime(hasTrack ? elapsedSeconds : 0)}</span>
+          <div
+            className="tooltip-anchor flex flex-1 items-center"
+            data-tooltip={hasTrack ? 'Drag to scrub through the current track' : ''}
+          >
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.1"
+              value={hasTrack ? displayProgress : 0}
+              disabled={!hasTrack}
+              onPointerDown={beginScrub}
+              onChange={(event) => {
+                if (isScrubbingRef.current) {
+                  handleSeekPreview(event.target.value)
+                  return
+                }
+
+                applySeekPercent(event.target.value)
+              }}
+              className={`range-control ${rangeThemeClass}`}
+              style={{ '--range-fill': `${hasTrack ? displayProgress : 0}%` }}
+              aria-label={hasTrack ? 'Seek playback' : 'Playback progress unavailable'}
+            />
+          </div>
+          <span className="ui-player-time mono">{durationLabel}</span>
+        </div>
+
+        <div className="ui-player-extras">
+          <label className="tooltip-anchor ui-player-volume" data-tooltip="Adjust playback volume">
+            <VolumeIcon volume={volume} />
+            <div className="flex w-24 items-center">
               <input
                 type="range"
                 min="0"
                 max="100"
-                step="0.1"
-                value={displayProgress}
-                onPointerDown={beginScrub}
-                onChange={(event) => {
-                  if (isScrubbingRef.current) {
-                    handleSeekPreview(event.target.value)
-                    return
-                  }
-
-                  applySeekPercent(event.target.value)
-                }}
-                className={`range-control ${rangeThemeClass}`}
-                style={{ '--range-fill': `${displayProgress}%` }}
-                aria-label="Seek playback"
+                value={displayVolume}
+                disabled={!hasTrack}
+                onChange={(event) => handleVolumeInput(event.target.value)}
+                className={`range-control range-control-compact ${rangeThemeClass}`}
+                style={{ '--range-fill': `${displayVolume}%` }}
+                aria-label="Volume"
               />
             </div>
-            <span className={`mono w-10 text-xs ${isDarkMode ? 'text-zinc-300' : 'text-zinc-500'}`}>{durationLabel}</span>
-            <label className={`tooltip-anchor ml-1 flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-zinc-600'}`} data-tooltip="Adjust playback volume">
-              <VolumeIcon volume={volume} />
-              <div className="flex w-24 items-center">
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={volume}
-                  onChange={(event) => handleVolumeInput(event.target.value)}
-                  className={`range-control range-control-compact ${rangeThemeClass}`}
-                  style={{ '--range-fill': `${displayVolume}%` }}
-                  aria-label="Volume"
-                />
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-3">
+          </label>
           <span
-            className={[
-              'tooltip-anchor mono rounded-lg border px-2 py-1 text-xs',
-              isDarkMode ? 'border-white/60 bg-black text-white' : 'border-zinc-300 bg-white text-zinc-600',
-            ].join(' ')}
+            className="tooltip-anchor ui-player-queue mono"
             data-tooltip="Tracks remaining in the current queue"
           >
             Queue {queueCount}
           </span>
         </div>
 
-        <div className="md:col-span-3">
+        {hasTrack && (
           <div className="pointer-events-none absolute -left-[9999px] top-0 h-[200px] w-[200px] overflow-hidden opacity-0" aria-hidden="true">
             <div ref={audioHostRef} />
           </div>
-
-        </div>
+        )}
       </div>
+
+      {mobileNav}
     </footer>
   )
 }

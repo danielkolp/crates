@@ -12,6 +12,7 @@ function TrackTable({
   onLikeTrack,
   onRemoveFromLiked,
   onToggleTrackPlayback,
+  onSelectTrack,
 }) {
   const likedTrackIdSet = new Set(likedTrackIds)
 
@@ -42,13 +43,13 @@ function TrackTable({
   }
 
   return (
-    <section className="panel min-h-0 overflow-visible shadow-sm">
+    <section className="panel ui-track-table min-h-0 overflow-hidden">
       <div className="overflow-visible">
         <div className="w-full">
-          <div className="track-table-grid grid border-b border-zinc-200/30 bg-zinc-50 px-3 py-2.5 text-[11px] font-medium text-zinc-500">
+          <div className="track-table-grid track-table-head grid border-b border-zinc-200/30 px-3 py-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500">
             <span>Track</span>
             <span className="hidden md:block">Artist</span>
-            <span>Views</span>
+            <span className="track-table-views">Views</span>
             <span className="justify-self-end">Gem</span>
             <span className="justify-self-end">Actions</span>
           </div>
@@ -64,6 +65,7 @@ function TrackTable({
                 onLikeTrack={onLikeTrack}
                 onRemoveFromLiked={onRemoveFromLiked}
                 onPlay={() => onToggleTrackPlayback(track.id)}
+                onSelect={onSelectTrack ? () => onSelectTrack(track.id) : undefined}
               />
             ))}
           </div>

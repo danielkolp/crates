@@ -245,7 +245,7 @@ function FilterBar({
 
   return (
     <section className="discover-filter-panel rounded-xl border border-zinc-200/70 bg-white p-4 shadow-[0_1px_1px_rgba(0,0,0,0.015)]">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex items-start justify-between gap-3 lg:items-end">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight">Discover Gems</h2>
           <p className="mt-1 text-xs text-zinc-500">
@@ -279,17 +279,19 @@ function FilterBar({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-200 pt-4 md:grid-cols-[minmax(14rem,1.25fr)_minmax(9rem,0.75fr)_minmax(9rem,0.75fr)]">
+      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-zinc-200 pt-3 md:mt-4 md:grid-cols-[minmax(14rem,1.25fr)_minmax(9rem,0.75fr)_minmax(9rem,0.75fr)] md:pt-4">
         {genreOptions.length > 0 && (
-          <GenreDropdown
-            value={selectedGenre}
-            options={genreOptions}
-            totalCount={tracks.length}
-            onChange={updateGenre}
-          />
+          <div className="col-span-2 min-w-0 md:col-span-1">
+            <GenreDropdown
+              value={selectedGenre}
+              options={genreOptions}
+              totalCount={tracks.length}
+              onChange={updateGenre}
+            />
+          </div>
         )}
 
-        <label className="space-y-1">
+        <label className="min-w-0 space-y-1">
           <span className="muted-label">Max Views</span>
           <select
             value={safeFilters.maxViews}
@@ -304,7 +306,7 @@ function FilterBar({
           </select>
         </label>
 
-        <label className="space-y-1">
+        <label className="min-w-0 space-y-1">
           <span className="muted-label">Sort</span>
           <select
             value={strictMode ? 'gemScore' : safeFilters.sortBy}

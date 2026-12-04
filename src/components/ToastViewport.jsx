@@ -30,7 +30,7 @@ function ToastViewport({ toasts = [], onDismiss }) {
   }
 
   return (
-    <div className="pointer-events-none fixed right-4 top-4 z-[10000] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+    <div className="ui-toasts pointer-events-none fixed z-[10000] flex flex-col gap-2">
       {toasts.map((toast) => {
         const { shell, icon, Icon } = getToastClasses(toast.tone)
 
