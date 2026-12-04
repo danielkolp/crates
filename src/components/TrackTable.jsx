@@ -50,7 +50,6 @@ function TrackTable({
             <span>Track</span>
             <span className="hidden md:block">Artist</span>
             <span className="track-table-views">Views</span>
-            <span className="justify-self-end">Gem</span>
             <span className="justify-self-end">Actions</span>
           </div>
           <div className="divide-y divide-zinc-200/30">

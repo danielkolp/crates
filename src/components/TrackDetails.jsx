@@ -15,93 +15,6 @@ function compactNumber(value) {
   }).format(value)
 }
 
-function getGemScoreTone(score) {
-  const value = Number(score) || 0
-
-  if (value >= 7.5) return 'track-details-gem-high'
-  if (value >= 5) return 'track-details-gem-mid'
-  return 'track-details-gem-low'
-}
-
-function getGemScoreFill(score) {
-  const value = Number(score) || 0
-
-  if (value >= 7.5) return '#059669'
-  if (value >= 5) return '#d97706'
-  return '#dc2626'
-}
-
-function getGemScoreLabel(score) {
-  const value = Number(score) || 0
-
-  if (value >= 8.6) return 'algorithmic anomaly'
-  if (value >= 7.8) return 'hidden weapon'
-  if (value >= 6.8) return 'cult classic'
-  if (value >= 5.4) return 'slept on'
-  return 'buried'
-}
-
-function StatIcon({ kind }) {
-  if (kind === 'views') {
-    return (
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
-        <circle cx="12" cy="12" r="3.2" />
-      </svg>
-    )
-  }
-
-  if (kind === 'likes') {
-    return (
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z" />
-      </svg>
-    )
-  }
-
-  if (kind === 'comments') {
-    return (
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-5 3 1.6-4.3A8.5 8.5 0 1 1 21 11.5Z" />
-      </svg>
-    )
-  }
-
-  if (kind === 'gem') {
-    return (
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M3.5 10.5 7 4h10l3.5 6.5L12 20 3.5 10.5Z" />
-        <path d="M7 4l5 16 5-16" />
-      </svg>
-    )
-  }
-
-  if (kind === 'youtube') {
-    return (
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <rect x="3" y="6.5" width="18" height="11" rx="3" />
-        <path d="m10 10 5 2-5 2v-4Z" fill="currentColor" stroke="none" />
-      </svg>
-    )
-  }
-
-  if (kind === 'tags') {
-    return (
-      <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="m20 10-8.8 8.8a2 2 0 0 1-2.8 0L3 13.5V4h9.5l5.5 5.5a2 2 0 0 1 0 2.8Z" />
-        <circle cx="8.5" cy="8.5" r="1.2" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <rect x="4" y="5" width="16" height="15" rx="2" />
-      <path d="M8 3v4M16 3v4M4 10h16" />
-    </svg>
-  )
-}
-
 function TrackDetails({
   track,
   isPlaying,
@@ -114,11 +27,6 @@ function TrackDetails({
   onCreatePlaylist,
 }) {
   const [shareOpen, setShareOpen] = useState(false)
-  const gemScore = Number(track?.gemScore) || 0
-  const gemScoreText = gemScore.toFixed(1)
-  const [gemScoreWhole, gemScoreDecimal = '0'] = gemScoreText.split('.')
-  const gemScoreLabel = getGemScoreLabel(gemScore)
-
   function handleShareTrack() {
     if (!track) {
       return
@@ -126,8 +34,6 @@ function TrackDetails({
 
     setShareOpen(true)
   }
-
-  const gemScorePercent = Math.max(0, Math.min(gemScore * 10, 100))
 
   return (
     <aside className="track-details h-full min-h-0 overflow-y-auto border-t border-zinc-200 bg-zinc-50 xl:overflow-hidden xl:border-t-0">
@@ -184,27 +90,6 @@ function TrackDetails({
               <p><span>{compactNumber(track.views)}</span> views</p>
               <p><span>{compactNumber(track.likes)}</span> likes</p>
               <p><span>{compactNumber(track.comments)}</span> comments</p>
-            </div>
-          </section>
-
-          <section className={`track-details-gem ${getGemScoreTone(track.gemScore)}`}>
-            <div className="track-details-gem-head">
-              <div className="flex items-center gap-2">
-                <StatIcon kind="gem" />
-                <p>gem score</p>
-              </div>
-              <span>{gemScoreLabel}</span>
-            </div>
-            <div className="track-details-gem-score">
-              <span className="track-details-gem-whole">{gemScoreWhole}</span>
-              <span className="track-details-gem-dot">.</span>
-              <span className="track-details-gem-decimal">{gemScoreDecimal}</span>
-            </div>
-            <div className="track-details-gem-meter">
-              <span
-                className="track-details-gem-fill"
-                style={{ width: `${gemScorePercent}%`, backgroundColor: getGemScoreFill(track.gemScore) }}
-              />
             </div>
           </section>
 

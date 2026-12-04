@@ -11,18 +11,12 @@ import TrackSearchLinks from './TrackSearchLinks'
 const HINT_IDLE_DELAY_MS = 5000
 const HINT_REPEAT_MS = 12000
 const HINT_ANIMATION_MS = 3600
-const GEM_REASON_TYPE_SPEED_MS = 15
-const DEFAULT_GEM_REASON = 'Underground balance across views and engagement'
 const SKIP_ICON_SRC = publicAsset('images/x.png')
 const SAVE_ICON_SRC = publicAsset('images/heart.png')
 const GEM_ICON_SRC = publicAsset('images/diamond.png')
 const DARK_BEND_FALLBACK_COLORS = ['rgb(16, 185, 129)', 'rgb(34, 211, 238)', 'rgb(250, 204, 21)', 'rgb(244, 244, 245)']
 const LIGHT_MODE_CREAM_RGB = 'rgb(252, 250, 246)'
 const LIGHT_BEND_FALLBACK_COLORS = ['rgb(154, 217, 205)', 'rgb(167, 196, 245)', 'rgb(248, 217, 128)', 'rgb(236, 184, 166)']
-
-function formatRate(value) {
-  return `${(value * 100).toFixed(1)}%`
-}
 
 function mixRgbString(source, target, blend) {
   const sourceValues = String(source).match(/\d+(?:\.\d+)?/g)
@@ -115,7 +109,6 @@ function SwipeMode({
   const [queuedAction, setQueuedAction] = useState(null)
   const [isHintActive, setIsHintActive] = useState(false)
   const [interactionTick, setInteractionTick] = useState(0)
-  const [typedGemReason, setTypedGemReason] = useState('')
   const { artworkSrc, dynamicTheme, handleArtworkError } = useArtworkTheme(track?.artworkUrl, { isDarkMode })
 
   useEffect(() => {
@@ -140,32 +133,6 @@ function SwipeMode({
 
     return () => window.clearTimeout(resetTimer)
   }, [track?.id])
-
-  useEffect(() => {
-    if (!track?.id) {
-      const resetTimer = window.setTimeout(() => setTypedGemReason(''), 0)
-      return () => window.clearTimeout(resetTimer)
-    }
-
-    const fullReason = track.gemReason || DEFAULT_GEM_REASON
-    let characterIndex = 0
-
-    const resetTimer = window.setTimeout(() => setTypedGemReason(''), 0)
-
-    const typingInterval = window.setInterval(() => {
-      characterIndex += 2
-      setTypedGemReason(fullReason.slice(0, characterIndex))
-
-      if (characterIndex >= fullReason.length) {
-        window.clearInterval(typingInterval)
-      }
-    }, GEM_REASON_TYPE_SPEED_MS)
-
-    return () => {
-      window.clearTimeout(resetTimer)
-      window.clearInterval(typingInterval)
-    }
-  }, [track?.gemReason, track?.id])
 
   useEffect(() => {
     if (!track?.id || isDragging || queuedAction) {
@@ -719,23 +686,6 @@ function SwipeMode({
         </div>
 
         <div className="swipe-left-panel relative z-10 flex min-h-0 flex-col gap-2 overflow-hidden">
-          <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-1">
-            <div className="rounded-xl border p-2.5" style={themedBoxStyle}>
-              <p className="muted-label mb-1" style={mutedLabelStyle}>Like Rate</p>
-              <p className="font-semibold">{formatRate(track.likeRate || 0)}</p>
-            </div>
-
-            <div className="rounded-xl border p-2.5" style={themedBoxStyle}>
-              <p className="muted-label mb-1" style={mutedLabelStyle}>Comment Rate</p>
-              <p className="font-semibold">{formatRate(track.commentRate || 0)}</p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border p-2.5" style={themedBoxStyle}>
-            <p className="muted-label mb-1" style={mutedLabelStyle}>Gem Reason</p>
-            <p className="text-xs leading-relaxed">{typedGemReason || '\u00A0'}</p>
-          </div>
-
           <div className="rounded-xl border p-2" style={themedBoxStyle}>
             <p className="muted-label mb-1" style={mutedLabelStyle}>Tags</p>
             <div className="flex flex-wrap gap-1 overflow-hidden">
@@ -868,7 +818,7 @@ function SwipeMode({
                       <p className="text-xs" style={{ color: themedMutedTextColor }}>{track.channelTitle}</p>
                     </div>
 
-                    <div className="swipe-card-stats mt-2 grid grid-cols-2 gap-1 text-[11px] sm:text-xs md:grid-cols-4">
+                    <div className="swipe-card-stats mt-2 grid grid-cols-3 gap-1 text-[11px] sm:text-xs">
                       <div className="rounded-xl border p-1.5" style={themedBoxStyle}>
                         <p className="muted-label mb-1" style={mutedLabelStyle}>Views</p>
                         <p className="font-semibold text-xl">{track.views.toLocaleString('en-US')}</p>
@@ -882,11 +832,6 @@ function SwipeMode({
                       <div className="rounded-xl border p-1.5" style={themedBoxStyle}>
                         <p className="muted-label mb-1" style={mutedLabelStyle}>Comments</p>
                         <p className="font-semibold text-xl">{track.comments.toLocaleString('en-US')}</p>
-                      </div>
-
-                      <div className="rounded-xl border p-1.5" style={themedBoxStyle}>
-                        <p className="muted-label mb-1" style={mutedLabelStyle}>Score</p>
-                        <p className="font-semibold text-xl">{track.gemScore.toFixed(1)}</p>
                       </div>
                     </div>
                   </div>

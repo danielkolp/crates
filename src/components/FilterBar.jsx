@@ -16,18 +16,12 @@ const MAX_VIEWS_OPTIONS = [
 ]
 
 const SORT_OPTIONS = [
-  { label: 'Gem Score', value: 'gemScore' },
+  { label: 'Recommended', value: 'gemScore' },
   { label: 'Views', value: 'views' },
   { label: 'Likes', value: 'likes' },
   { label: 'Newest', value: 'newest' },
 ]
 
-const MIN_GEM_SCORE_OPTIONS = [
-  { label: 'Any Gem', value: 'any' },
-  { label: '5+', value: '5' },
-  { label: '7+', value: '7' },
-  { label: '8+', value: '8' },
-]
 
 const TAG_MATCH_OPTIONS = [
   { label: 'Match All Tags', value: 'all' },
@@ -363,21 +357,6 @@ function FilterBar({
             )}
 
             <label className="space-y-1">
-              <span className="muted-label">Gem Floor</span>
-              <select
-                value={safeFilters.minGemScore}
-                onChange={(event) => updateFilter('minGemScore', event.target.value)}
-                className="input-select"
-              >
-                {MIN_GEM_SCORE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
               <span className="muted-label">Tag Match</span>
               <select
                 value={safeFilters.tagMatchMode}
@@ -525,10 +504,6 @@ function FilterBar({
           {safeFilters.format !== 'all' && <span className="chip">format: {safeFilters.format}</span>}
 
           {safeFilters.vibe !== 'all' && <span className="chip">vibe: {safeFilters.vibe}</span>}
-
-          {safeFilters.minGemScore !== 'any' && (
-            <span className="chip">gem {safeFilters.minGemScore}+</span>
-          )}
 
           {safeFilters.maxViews !== 'any' && (
             <span className="chip">&lt; {Number(safeFilters.maxViews).toLocaleString()} views</span>

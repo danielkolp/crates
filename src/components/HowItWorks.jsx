@@ -10,7 +10,7 @@ import {
   BsGraphUpArrow,
   BsHdd,
   BsInfoCircle,
-  BsPlayBtn,
+  BsCardText,
   BsSearch,
   BsShuffle,
   BsTag,
@@ -128,7 +128,7 @@ function getSeedParts(discoverySeed) {
       digits: getSeedSegment(displaySeed, 1),
       label: 'Search words',
       value: discoverySeed.format || 'track uploads',
-      icon: BsPlayBtn,
+      icon: BsCardText,
       description:
         'These words help YouTube return actual music tracks instead of random videos. Examples include official audio, topic, release, white label, or original mix.',
       example: discoverySeed.format || 'track uploads',
@@ -274,7 +274,7 @@ function HowItWorks() {
     {
       label: 'Search words',
       value: discoverySeed.format,
-      icon: BsPlayBtn,
+      icon: BsCardText,
     },
     {
       label: 'Digging clues',
@@ -563,7 +563,7 @@ function HowItWorks() {
         </Panel>
 
         <Panel className="p-5 lg:p-6">
-          <SectionLabel>Gem score</SectionLabel>
+          <SectionLabel>Ranking</SectionLabel>
           <h3 className="how-strong-text mt-1 text-xl font-black tracking-[-0.03em] text-zinc-950 dark:text-white">
             Why some tracks move up
           </h3>

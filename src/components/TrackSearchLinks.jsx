@@ -5,8 +5,8 @@ import {
   SiGoogle,
   SiSoundcloud,
   SiSpotify,
-  SiYoutube,
 } from 'react-icons/si'
+import YouTubeIcon from './YouTubeIcon'
 
 const SEARCH_PLATFORMS = [
   {
@@ -18,7 +18,8 @@ const SEARCH_PLATFORMS = [
   {
     id: 'youtube',
     label: 'YouTube',
-    Icon: SiYoutube,
+    Icon: null,
+    isYouTube: true,
     buildUrl: (query) => `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
   },
   {
@@ -92,17 +93,17 @@ function TrackSearchLinks({
       </div>
 
       <div className="track-search-grid">
-        {SEARCH_PLATFORMS.map(({ id, label, Icon, buildUrl }) => (
+        {SEARCH_PLATFORMS.map(({ id, label, Icon, isYouTube, buildUrl }) => (
           <a
             key={id}
             href={buildUrl(query)}
             target="_blank"
             rel="noreferrer"
-            className="track-search-link"
-            style={linkStyle}
+            className={`track-search-link ${isYouTube ? 'track-search-link-youtube' : ''}`}
+            style={isYouTube ? undefined : linkStyle}
             aria-label={`Search ${label} for this track`}
           >
-            <Icon className="h-4 w-4" />
+            {isYouTube ? <YouTubeIcon height={20} title="" /> : <Icon className="h-4 w-4" />}
             <span className="sr-only">{label}</span>
           </a>
         ))}
@@ -152,17 +153,17 @@ function TrackSearchMenu({ query, linkStyle }) {
 
       {open && (
         <div className="absolute right-0 top-[calc(100%+0.5rem)] z-[60] grid w-44 grid-cols-1 gap-1 rounded-xl border border-zinc-200 bg-white p-2 shadow-2xl">
-          {SEARCH_PLATFORMS.map(({ id, label, Icon, buildUrl }) => (
+          {SEARCH_PLATFORMS.map(({ id, label, Icon, isYouTube, buildUrl }) => (
             <a
               key={id}
               href={buildUrl(query)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-zinc-700 transition hover:bg-sky-500 hover:text-white"
+              className="inline-flex min-h-8 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-zinc-700 transition hover:bg-sky-500 hover:text-white"
               style={linkStyle}
               onClick={() => setOpen(false)}
             >
-              <Icon className="h-3.5 w-3.5" />
+              {isYouTube ? <YouTubeIcon height={20} title="" /> : <Icon className="h-3.5 w-3.5" />}
               <span>{label}</span>
             </a>
           ))}

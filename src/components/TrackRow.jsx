@@ -23,20 +23,6 @@ function compactNumber(value) {
   }).format(value)
 }
 
-function getGemScoreClass(score) {
-  const value = Number(score) || 0
-
-  if (value >= 7.5) {
-    return 'text-zinc-800'
-  }
-
-  if (value >= 5) {
-    return 'text-zinc-600'
-  }
-
-  return 'text-zinc-500'
-}
-
 function isMetadataSegment(segment, { wrapped = false } = {}) {
   const value = String(segment || '').trim()
 
@@ -268,12 +254,6 @@ function TrackRow({
 
         <span className="track-row-artist hidden self-center truncate text-sm text-zinc-400 md:block">{track.artist}</span>
         <span className="track-row-views track-table-views self-center text-sm tabular-nums text-zinc-400">{compactNumber(track.views)}</span>
-
-        <span className="self-center justify-self-end">
-          <span className={`track-row-gem-score inline-flex min-w-10 justify-end text-sm font-medium tabular-nums ${getGemScoreClass(track.gemScore)}`}>
-            {track.gemScore.toFixed(1)}
-          </span>
-        </span>
 
         <div className="flex items-center justify-end gap-2">
           <button

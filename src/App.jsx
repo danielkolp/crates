@@ -461,6 +461,11 @@ function App() {
   }, [])
 
   useEffect(() => {
+    // Internal ranking diagnostics stay out of production builds.
+    if (!import.meta.env.DEV) {
+      return undefined
+    }
+
     window.getYouTubeGemScore = getYouTubeGemScore
     window.getYouTubeGemScoreDetails = getYouTubeGemScoreDetails
     window.logYouTubeGemScore = logYouTubeGemScore
