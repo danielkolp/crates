@@ -1067,7 +1067,11 @@ function BottomPlayer({
       <div className="mx-auto grid max-w-[120rem] grid-cols-1 gap-2 px-4 py-2 md:grid-cols-[minmax(0,18rem)_1fr_auto] md:items-center md:gap-5 md:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <img
-            src={currentTrack.artworkUrl}
+            src={currentTrack.artworkUrl || publicAsset('images/record-placeholder.svg')}
+            onError={(event) => {
+              const placeholder = publicAsset('images/record-placeholder.svg')
+              if (event.currentTarget.getAttribute('src') !== placeholder) event.currentTarget.src = placeholder
+            }}
             alt={currentTrack.title}
             className={`aspect-square h-10 w-10 rounded-lg border object-cover ${isDarkMode ? 'border-white/60' : 'border-zinc-300'}`}
             loading="lazy"

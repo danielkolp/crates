@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <rect width="600" height="600" fill="#271f16"/>
+  <path d="M40 72V40h32m456 0h32v32m0 456v32h-32m-456 0H40v-32" fill="none" stroke="#b88b54" stroke-width="3"/>
+  <circle cx="300" cy="300" r="213" fill="#17130f"/>
+  <g fill="none" stroke="#806a4e" stroke-opacity=".55">
+    <circle cx="300" cy="300" r="208"/><circle cx="300" cy="300" r="199"/>
+    <circle cx="300" cy="300" r="181"/><circle cx="300" cy="300" r="165"/>
+    <circle cx="300" cy="300" r="149"/><circle cx="300" cy="300" r="132"/>
+    <circle cx="300" cy="300" r="116"/><circle cx="300" cy="300" r="96"/>
+  </g>
+  <circle cx="300" cy="300" r="76" fill="#cb6741"/>
+  <circle cx="300" cy="300" r="9" fill="#271f16"/>
+  <text x="300" y="515" text-anchor="middle" font-family="monospace" font-size="18" letter-spacing="6" fill="#f2c883">CRATES · SIDE A</text>
+</svg>
