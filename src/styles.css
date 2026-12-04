@@ -3451,7 +3451,7 @@
   border-color: var(--ui-line) !important;
 }
 
-.ui-track-table .divide-y > * + * {
+.ui-track-table .divide-y > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--ui-line);
 }
 
