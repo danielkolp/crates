@@ -15,6 +15,7 @@ import {
   BsShuffle,
   BsTag,
 } from 'react-icons/bs'
+import { Link } from 'react-router-dom'
 import { createDiscoverySeed } from '../api/youtubeClient'
 
 const WORKFLOW_STEPS = [
@@ -610,10 +611,25 @@ function HowItWorks() {
             </h3>
             <p className="how-muted-text mt-2 text-sm font-medium leading-6 text-zinc-700 dark:text-zinc-400">
               Likes, gems, playlists, history, seed, and theme settings are saved locally in this browser.
+              History older than 30 days is deleted automatically.
             </p>
           </div>
         </Panel>
       </section>
+
+      <footer className="ui-legal-links mt-5 text-center">
+        <p>
+          Crates uses YouTube API Services. By using Crates you agree to be bound by the{' '}
+          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>.
+          See the{' '}
+          <a href="http://www.google.com/policies/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a>.
+        </p>
+        <p className="mt-1.5 flex justify-center gap-2">
+          <Link to="/terms">Terms of Use</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/privacy">Privacy Policy</Link>
+        </p>
+      </footer>
     </section>
   )
 }

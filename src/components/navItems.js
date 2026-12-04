@@ -19,6 +19,11 @@ export const NAV_ITEMS = [
   { id: 'how-it-works', label: 'How It Works', shortLabel: 'How', icon: BsQuestionCircle },
 ]
 
+const EXTRA_LABELS = {
+  terms: 'Terms of Use',
+  privacy: 'Privacy Policy',
+}
+
 export function getNavLabel(screenId) {
-  return NAV_ITEMS.find((item) => item.id === screenId)?.label || ''
+  return NAV_ITEMS.find((item) => item.id === screenId)?.label || EXTRA_LABELS[screenId] || ''
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BsArrowRepeat } from 'react-icons/bs'
+import { Link } from 'react-router-dom'
 import { publicAsset } from '../utils/assetUrl'
 import { NAV_ITEMS } from './navItems'
 
@@ -301,6 +302,18 @@ function Sidebar({
           </div>
         </div>
       )}
+
+      <div className="ui-legal-links px-5 pb-5">
+        <p>
+          Uses YouTube API Services. By using Crates you agree to the{' '}
+          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>.
+        </p>
+        <p className="mt-1.5 flex gap-2">
+          <Link to="/terms">Terms</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/privacy">Privacy</Link>
+        </p>
+      </div>
     </aside>
   )
 }

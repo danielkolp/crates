@@ -81,9 +81,23 @@ export function saveGemTrackIds(trackIds) {
   writeStorageValue(STORAGE_KEYS.gemTrackIds, trackIds)
 }
 
+// History is pruned to the last 30 days, in line with the YouTube API
+// Services limit on keeping API Data without refreshing it.
+export const HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+
+export function pruneHistory(history, now = Date.now()) {
+  if (!Array.isArray(history)) {
+    return []
+  }
+
+  return history.filter((entry) => {
+    const timestamp = Date.parse(entry?.at)
+    return Number.isFinite(timestamp) && now - timestamp <= HISTORY_RETENTION_MS
+  })
+}
+
 export function getHistory() {
-  const history = readStorageValue(STORAGE_KEYS.history, [])
-  return Array.isArray(history) ? history : []
+  return pruneHistory(readStorageValue(STORAGE_KEYS.history, []))
 }
 
 export function saveHistory(history) {
@@ -97,4 +111,42 @@ export function buildHistoryEntry(trackId, action) {
     action,
     at: new Date().toISOString(),
   }
+}
+
+// Prefixes of every key Crates writes to localStorage / sessionStorage.
+const LOCAL_DATA_KEY_PREFIXES = ['crate-digger/', 'crateDigger.', 'music-ui-theme-mode']
+
+// Removes everything Crates has stored in this browser.
+export function clearAllLocalData() {
+  const stores = []
+
+  try {
+    stores.push(window.localStorage)
+  } catch {
+    // Storage unavailable.
+  }
+
+  try {
+    stores.push(window.sessionStorage)
+  } catch {
+    // Storage unavailable.
+  }
+
+  stores.forEach((store) => {
+    try {
+      const keys = []
+
+      for (let index = 0; index < store.length; index += 1) {
+        const key = store.key(index)
+
+        if (key && LOCAL_DATA_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+          keys.push(key)
+        }
+      }
+
+      keys.forEach((key) => store.removeItem(key))
+    } catch {
+      // Ignore storage access failures.
+    }
+  })
 }

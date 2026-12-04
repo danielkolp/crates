@@ -13,6 +13,7 @@ import SwipeMode from './components/SwipeMode'
 import TrackCollectionView from './components/TrackCollectionView'
 import ToastViewport from './components/ToastViewport'
 import HowItWorks from './components/HowItWorks'
+import { PrivacyPolicy, TermsOfUse } from './components/LegalPages'
 import ApiQuotaOverlay from './components/ApiQuotaOverlay'
 import { BsXLg } from 'react-icons/bs'
 import { getDemoTracks } from './data/demoTracks'
@@ -52,6 +53,8 @@ const SCREEN_TO_PATH = {
   gems: '/gems',
   history: '/history',
   'how-it-works': '/how-it-works',
+  terms: '/terms',
+  privacy: '/privacy',
 }
 
 const THEME_STORAGE_KEY = 'music-ui-theme-mode'
@@ -146,6 +149,14 @@ function getActiveScreen(pathname) {
 
   if (pathname.startsWith('/how-it-works')) {
     return 'how-it-works'
+  }
+
+  if (pathname.startsWith('/terms')) {
+    return 'terms'
+  }
+
+  if (pathname.startsWith('/privacy')) {
+    return 'privacy'
   }
 
   return 'digger'
@@ -1606,6 +1617,10 @@ function App() {
               />
 
               <Route path="/how-it-works" element={<HowItWorks />} />
+
+              <Route path="/terms" element={<TermsOfUse />} />
+
+              <Route path="/privacy" element={<PrivacyPolicy />} />
 
               <Route path="/settings" element={<Navigate to="/search" replace />} />
             </Routes>
