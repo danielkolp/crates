@@ -86,6 +86,10 @@ function estimateTrackBpm(track) {
 function SwipeMode({
   track,
   nextTracks,
+  queueCount,
+  onResetQueue,
+  onBrowseDemo,
+  isDemoMode,
   tracks = [],
   filters = {},
   onChangeFilters,
@@ -142,6 +146,11 @@ function SwipeMode({
   }, [track?.id])
 
   useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const resetTimer = window.setTimeout(() => setTypedGemReason(track?.gemReason || DEFAULT_GEM_REASON), 0)
+      return () => window.clearTimeout(resetTimer)
+    }
+
     if (!track?.id) {
       const resetTimer = window.setTimeout(() => setTypedGemReason(''), 0)
       return () => window.clearTimeout(resetTimer)
@@ -168,7 +177,7 @@ function SwipeMode({
   }, [track?.gemReason, track?.id])
 
   useEffect(() => {
-    if (!track?.id || isDragging || queuedAction) {
+    if (!track?.id || isDragging || queuedAction || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       const resetTimer = window.setTimeout(() => setIsHintActive(false), 0)
       return () => window.clearTimeout(resetTimer)
     }
@@ -593,6 +602,8 @@ function SwipeMode({
         return
       }
 
+      if (key === ' ' && event.target instanceof HTMLElement && event.target.closest('button, a, [role=button]')) return
+
       if (key === ' ' || key === 'k') {
         event.preventDefault()
         onTogglePlayback?.()
@@ -622,7 +633,7 @@ function SwipeMode({
           <div className={`h-8 w-28 ${skeletonLineClass}`} />
         </header>
 
-        <article className={`swipe-workspace grid min-h-0 flex-1 grid-cols-1 gap-3 rounded-2xl border p-2 md:grid-cols-[18rem_minmax(24rem,1fr)_20rem] md:p-3 ${isDarkMode ? 'border-white/15 bg-black/50' : 'border-zinc-200 bg-zinc-50'}`}>
+        <article className={`swipe-workspace grid min-h-0 flex-1 grid-cols-1 gap-3 rounded-2xl border p-2 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,1.65fr)_minmax(0,1fr)] md:p-3 ${isDarkMode ? 'border-white/15 bg-black/50' : 'border-zinc-200 bg-zinc-50'}`}>
           <div className={`h-full ${skeletonBlockClass}`} />
           <div className="min-h-0 space-y-3 overflow-hidden">
             <div className={`swipe-skeleton-card mx-auto w-full max-w-xl ${skeletonBlockClass}`} />
@@ -643,7 +654,15 @@ function SwipeMode({
       <section className={`panel grid h-full min-h-0 place-items-center p-8 ${isDarkMode ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-900'}`}>
         <div className="space-y-2 text-center">
           <p className="text-2xl font-semibold">No tracks in queue</p>
-          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>Use the "regen" button on the bottom left to refill the crate.</p>
+          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>
+            {isDemoMode ? 'You made it through the sample deck. Replay it to try a different way of sorting tracks.' : 'Try a new search or see how the deck works with sample tracks.'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            <button type="button" className="discovery-action discovery-action-primary" onClick={onResetQueue}>
+              {isDemoMode ? 'Replay sample deck' : 'New live queue'}
+            </button>
+            {!isDemoMode && <button type="button" className="discovery-action discovery-action-secondary" onClick={onBrowseDemo}>Try sample tracks</button>}
+          </div>
         </div>
       </section>
     )
@@ -659,9 +678,10 @@ function SwipeMode({
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight md:text-2xl" style={{ color: themedTextColor }}>
-            Swipe Mode
-          </h2>
+          <p className="discovery-eyebrow mono" style={mutedLabelStyle}>{isDemoMode ? 'SAMPLE SESSION' : 'LISTENING ROOM'} / {queueCount} LEFT</p>
+          <h1 className="text-xl font-semibold tracking-tight md:text-2xl" style={{ color: themedTextColor }}>
+            Swipe deck
+          </h1>
         </div>
 
         {genreOptions.length > 0 && (
@@ -688,7 +708,7 @@ function SwipeMode({
 
       <article
         className={[
-          'swipe-workspace relative isolate mx-auto grid min-h-0 flex-1 w-full max-w-7xl grid-cols-1 gap-3 rounded-2xl border p-2 md:grid-cols-[18rem_minmax(24rem,1fr)_20rem] md:p-3',
+          'swipe-workspace relative isolate mx-auto grid min-h-0 flex-1 w-full max-w-7xl grid-cols-1 gap-3 rounded-2xl border p-2 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,1.65fr)_minmax(0,1fr)] md:p-3',
           darkFallbackActive ? 'border-white/15 bg-black/50' : 'border-zinc-200 bg-zinc-50',
         ].join(' ')}
         style={articleStyle}
@@ -787,7 +807,7 @@ function SwipeMode({
             >
               <img
                 src={SKIP_ICON_SRC}
-                alt="Skip"
+                alt=""
                 className="h-16 w-16 select-none md:h-20 md:w-20"
                 style={{ transform: `scale(${1 + Math.min(progressOpacity, 1) * 0.45})` }}
                 draggable={false}
@@ -800,7 +820,7 @@ function SwipeMode({
             >
               <img
                 src={SAVE_ICON_SRC}
-                alt="Save"
+                alt=""
                 className="h-16 w-16 select-none md:h-20 md:w-20"
                 style={{ transform: `scale(${1 + Math.min(progressOpacity, 1) * 0.45})` }}
                 draggable={false}
@@ -813,7 +833,7 @@ function SwipeMode({
             >
               <img
                 src={GEM_ICON_SRC}
-                alt="Gem"
+                alt=""
                 className="h-16 w-16 select-none md:h-20 md:w-20"
                 style={{ transform: `scale(${1 + Math.min(gemOpacity, 1) * 0.45})` }}
                 draggable={false}
@@ -850,10 +870,11 @@ function SwipeMode({
                     </span>
                   </div>
 
-                  <div className="swipe-card-artwork relative w-full overflow-hidden">
+                  <div className="swipe-card-artwork relative w-full overflow-hidden bg-cover bg-center"
+                    style={{ backgroundImage: `url(${publicAsset('images/record-placeholder.svg')})` }}>
                     <img
                       src={artworkSrc}
-                      alt={track.title}
+                      alt=""
                       className="absolute inset-0 h-full w-full select-none object-cover"
                       loading="lazy"
                       draggable={false}
@@ -900,47 +921,50 @@ function SwipeMode({
           </div>
 
           <p className="swipe-action-hint text-center text-[11px]" style={{ color: themedMutedTextColor }}>
-            Swipe left for X, right for heart, down for diamond
+            Swipe left to Skip, right to Save, or down to mark a Gem.
           </p>
 
           <div className="swipe-action-row relative z-0 flex items-center justify-center gap-2.5 pt-0.5">
             <button
               type="button"
               onClick={() => handleButtonAction('skip')}
-              className="tooltip-anchor swipe-action-button grid h-10 w-10 place-items-center rounded-full border text-lg font-semibold transition hover:opacity-85 md:h-11 md:w-11"
+              className="tooltip-anchor swipe-action-button swipe-labeled-action rounded-xl border font-semibold transition hover:opacity-85"
               style={actionButtonStyle}
               aria-label="Skip track"
               data-tooltip="Skip track"
             >
               <img src={SKIP_ICON_SRC} alt="" className="h-6 w-6" draggable={false} />
+              <span>Skip</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleButtonAction('save')}
-              className="tooltip-anchor swipe-action-button grid h-10 w-10 place-items-center rounded-full border text-lg font-semibold transition hover:opacity-85 md:h-11 md:w-11"
+              className="tooltip-anchor swipe-action-button swipe-labeled-action rounded-xl border font-semibold transition hover:opacity-85"
               style={saveActionButtonStyle}
               aria-label="Save track"
               data-tooltip={isLiked ? 'Saved to liked' : 'Save track'}
             >
               <img src={SAVE_ICON_SRC} alt="" className="h-6 w-6" draggable={false} />
+              <span>Save</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleButtonAction('gem')}
-              className="tooltip-anchor swipe-action-button grid h-10 w-10 place-items-center rounded-full border text-lg font-semibold transition hover:opacity-85 md:h-11 md:w-11"
+              className="tooltip-anchor swipe-action-button swipe-labeled-action rounded-xl border font-semibold transition hover:opacity-85"
               style={actionButtonStyle}
               aria-label="Gem track"
               data-tooltip="Gem track"
             >
               <img src={GEM_ICON_SRC} alt="" className="h-6 w-6" draggable={false} />
+              <span>Gem</span>
             </button>
 
             <button
               type="button"
               onClick={onTogglePlayback}
-              className="tooltip-anchor swipe-action-button grid h-10 w-10 place-items-center rounded-full border text-sm font-bold transition hover:opacity-85 md:h-11 md:w-11"
+              className="tooltip-anchor swipe-action-button swipe-labeled-action rounded-xl border font-semibold transition hover:opacity-85"
               style={actionButtonStyle}
               aria-label={isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause track' : 'Play track'}
               data-tooltip={isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause track' : 'Play track'}
@@ -952,6 +976,7 @@ function SwipeMode({
               ) : (
                 <BsPlayFill className="h-5 w-5" />
               )}
+              <span>{isPlaybackLoading ? 'Loading' : isPlaying ? 'Pause' : 'Play'}</span>
             </button>
           </div>
         </div>

@@ -52,8 +52,8 @@ const RAW_DEMO_TRACKS = [
     ...GOLD_HIDDEN_GEM,
     duration: '4:17',
     views: 123,
-    likes: 321,
-    comments: 123,
+    likes: 19,
+    comments: 2,
   },
   {
   youtubeVideoId: 'uxVJfO6OD-I',

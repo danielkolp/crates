@@ -12,7 +12,7 @@ import SwipeMode from './components/SwipeMode'
 import TrackCollectionView from './components/TrackCollectionView'
 import ToastViewport from './components/ToastViewport'
 import HowItWorks from './components/HowItWorks'
-import ApiQuotaOverlay from './components/ApiQuotaOverlay'
+import DiscoveryHeader from './components/DiscoveryHeader'
 import { getDemoTracks } from './data/demoTracks'
 
 import {
@@ -40,7 +40,7 @@ import {
   normalizeNumericSeed,
   searchTracks,
 } from './api/youtubeClient'
-import { diversifyTracks } from './utils/filterTracks'
+import { diversifyTracks, filterTracks } from './utils/filterTracks'
 
 const SCREEN_TO_PATH = {
   digger: '/search',
@@ -277,7 +277,10 @@ function App() {
   })
   const toastTimersRef = useRef(new Map())
 
-  const filteredTracks = useMemo(() => diversifyTracks(allTracks), [allTracks])
+  const filteredTracks = useMemo(
+    () => isDemoMode ? filterTracks(allTracks, filters) : diversifyTracks(allTracks),
+    [allTracks, filters, isDemoMode],
+  )
   const tracksById = trackCatalog
   const playbackQueue = activeScreen === 'digger' ? filteredTracks : allTracks
   const selectedTrack = selectedTrackId ? tracksById[selectedTrackId] : null
@@ -336,10 +339,7 @@ function App() {
   const shouldShowSearchNotice =
     Boolean(searchStatus.message) &&
     !isLoadingTracks &&
-    !searchStatus.isQuotaExceeded &&
-    (searchStatus.usedFallback || allTracks.length === 0)
-
-  const shouldShowApiQuotaOverlay = Boolean(searchStatus.isQuotaExceeded) && !isDemoMode
+    (searchStatus.isQuotaExceeded || searchStatus.usedFallback || allTracks.length === 0)
 
   const swipeThemeStyle =
     shouldUseSwipeTheme
@@ -1038,11 +1038,14 @@ function App() {
     setDigDeeperTags([])
   }
 
-  function handleBrowseDemoTracks() {
+  function handleBrowseDemoTracks(destination = '/search') {
     const demoTracks = getDemoTracks()
     const firstTrackId = demoTracks[0]?.id ?? null
 
     setIsDemoMode(true)
+    setFilters(DEFAULT_FILTERS)
+    setDigDeeperActive(false)
+    setDigDeeperTags([])
     setIsLoadingTracks(false)
     setAllTracks(demoTracks)
     setTrackCatalog((prevCatalog) => {
@@ -1065,21 +1068,21 @@ function App() {
       usedFallback: true,
       isQuotaExceeded: false,
       isRateLimited: false,
-      message: 'Demo tracks loaded. Live YouTube search is paused while you browse the app demo.',
+      message: 'Sample session · Track statistics are illustrative.',
     })
-    navigate('/search')
+    navigate(destination)
+  }
 
-    pushToast({
-      tone: 'info',
-      title: 'Demo loaded',
-      message: `${demoTracks.length} demo tracks added to the browser.`,
-    })
+  function handleReplayDemo() {
+    setFilters(DEFAULT_FILTERS)
+    setSwipedTrackIds([])
   }
 
   function handleRetryApiQuotaSearch() {
     setIsDemoMode(false)
     setIsLoadingTracks(true)
     setSearchStatus(DEFAULT_SEARCH_STATUS)
+    if (isDemoMode) setCurrentDiscoverySeed(normalizeNumericSeed(createNumericSeed()))
     setSearchRefreshKey((prev) => prev + 1)
   }
 
@@ -1222,20 +1225,21 @@ function App() {
     nextSwiped.add(currentSwipeTrack.id)
     const nextTrack = swipeQueue.find((track) => !nextSwiped.has(track.id))
     const nextSwipedTrackIds = Array.from(nextSwiped)
-    const nextRemainingCount = Math.max(swipeQueue.length - nextSwiped.size, 0)
+    const nextRemainingCount = swipeQueue.filter((track) => !nextSwiped.has(track.id)).length
 
-    const hasConsumedSwipeBatch = swipeQueue.length > 0 && nextSwiped.size >= swipeQueue.length
+    const hasConsumedSwipeBatch = !nextTrack
 
     if (hasConsumedSwipeBatch) {
-      autoplayNextSwipeRef.current = true
+      autoplayNextSwipeRef.current = isPlaying && !isDemoMode
+      setSwipedTrackIds(nextSwipedTrackIds)
 
       if (!isDemoMode) {
-        setSwipedTrackIds(nextSwipedTrackIds)
         void loadMoreDiscoveryTracks()
         return
       }
 
-      setSwipedTrackIds([])
+      setIsPlaying(false)
+      if (currentTrackId) requestPlaybackSync(currentTrackId, false)
       return
     }
 
@@ -1249,8 +1253,7 @@ function App() {
       setPlayerProgress(0)
       setCurrentTrackId(nextTrack.id)
       setSelectedTrackId(nextTrack.id)
-      setIsPlaying(true)
-      requestPlaybackSync(nextTrack.id, true)
+      requestPlaybackSync(nextTrack.id, isPlaying)
     }
   }
 
@@ -1364,19 +1367,25 @@ function App() {
                 path="/search"
                 element={
                   <div className="space-y-4">
+                    <DiscoveryHeader
+                      isDemoMode={isDemoMode}
+                      isLoading={isLoadingTracks}
+                      trackCount={filteredTracks.length}
+                      onBrowseDemo={() => handleBrowseDemoTracks('/swipe')}
+                      onOpenSwipe={() => navigate('/swipe')}
+                      onTryLive={handleRetryApiQuotaSearch}
+                    />
+
                     {shouldShowSearchNotice && (
-                      <div className="flex flex-col gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-                        <span>{searchStatus.message}</span>
-                        {isDemoMode && (
-                          <button
-                            type="button"
-                            onClick={handleRetryApiQuotaSearch}
-                            className="h-8 shrink-0 rounded-lg border border-amber-900/40 bg-white/70 px-3 text-xs font-semibold transition hover:border-amber-950 hover:bg-amber-950 hover:text-white"
-                          >
-                            Try Live Search
-                          </button>
-                        )}
-                      </div>
+                      <p role="status" className="discovery-status">
+                        {isDemoMode
+                          ? 'Sample session · Track statistics are illustrative.'
+                          : searchStatus.isQuotaExceeded
+                            ? 'Live discovery has reached its YouTube quota. You can still try the sample tracks.'
+                            : allTracks.length === 0
+                              ? 'No live tracks right now. Try the sample tracks, or adjust the filters and try again.'
+                              : searchStatus.message}
+                      </p>
                     )}
 
                     <FilterBar
@@ -1412,6 +1421,10 @@ function App() {
                   <SwipeMode
                     track={swipeTrack}
                     nextTracks={nextSwipeTracks}
+                    queueCount={remainingSwipeTracks.length}
+                    onBrowseDemo={() => handleBrowseDemoTracks('/swipe')}
+                    onResetQueue={isDemoMode ? handleReplayDemo : handleRegenerateSeed}
+                    isDemoMode={isDemoMode}
                     tracks={allTracks}
                     filters={filters}
                     onChangeFilters={setFilters}
@@ -1605,13 +1618,6 @@ function App() {
 
       <ToastViewport toasts={toasts} onDismiss={dismissToast} />
 
-      {shouldShowApiQuotaOverlay && (
-        <ApiQuotaOverlay
-          isDarkMode={shouldApplyChromeDarkMode}
-          onRetry={handleRetryApiQuotaSearch}
-          onBrowseDemo={handleBrowseDemoTracks}
-        />
-      )}
     </div>
   )
 }

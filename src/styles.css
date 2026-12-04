@@ -3070,3 +3070,146 @@
     }
   }
 }
+
+/* Discovery: record-sleeve graphics are decorative. The path into the app is text and buttons. */
+.discovery-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(8rem, 24vw, 17rem);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.25rem);
+  margin: clamp(.75rem, 2.5vw, 1.5rem) clamp(.75rem, 2.5vw, 1.5rem) 0;
+  padding: clamp(1.15rem, 4vw, 2.75rem);
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid #494027;
+  background: #231e16;
+  color: #fdf9ed;
+}
+
+.discovery-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 0 .45rem;
+  font-size: .69rem;
+  font-weight: 600;
+  letter-spacing: .13em;
+}
+
+.discovery-intro .discovery-eyebrow { color: #facb71; }
+.discovery-intro h1 {
+  max-width: 16ch;
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 5.125rem);
+  font-weight: 700;
+  letter-spacing: -.073em;
+  line-height: .92;
+  text-wrap: balance;
+}
+.discovery-summary {
+  max-width: 38ch;
+  margin: .9rem 0 0;
+  color: #ded2bc;
+  font-size: clamp(.92rem, 1.45vw, 1.13rem);
+  line-height: 1.5;
+}
+.discovery-intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+
+.discovery-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  padding: .55rem .8rem;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.discovery-action-primary { background: #f7c568 !important; color: #22170e !important; }
+.discovery-action-primary:hover { background: #ffda8c !important; }
+.discovery-action-secondary { border-color: currentColor !important; color: inherit; }
+.discovery-intro .discovery-action-secondary { background: transparent !important; color: #fdf9ed !important; }
+.discovery-action:disabled { opacity: .58; cursor: wait; }
+.discovery-action:focus-visible, .swipe-labeled-action:focus-visible { outline: 2px solid #d37722; outline-offset: 3px; }
+
+.discovery-sleeve {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: clamp(.65rem, 1.5vw, 1.15rem);
+  border: 1px solid #837054;
+  border-radius: .25rem;
+  color: #422819;
+  background: #e6bb76;
+  box-shadow: 9px 9px 0 #100d09;
+  transform: rotate(5deg);
+}
+
+.discovery-sleeve-press { font-size: clamp(.48rem, 1vw, .64rem); letter-spacing: .13em; font-weight: 600; }
+.discovery-record {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle closest-side, #1a1814 0 5px, #342b21 6px, #201b16 8px);
+  box-shadow: inset 0 0 0 3px #1a1711;
+}
+.discovery-record > span {
+  display: grid;
+  place-items: center;
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e06841;
+  box-shadow: inset 0 0 0 2px #e48c55;
+}
+.discovery-record > span::after { content: ''; width: 16%; aspect-ratio: 1; background: #201b16; border-radius: 50%; }
+
+.discovery-status {
+  margin-inline: clamp(.75rem, 2.5vw, 1.5rem);
+  border-left: 3px solid #d8a33a;
+  border-radius: .25rem;
+  padding: .65rem .8rem;
+  color: inherit;
+  background: rgb(216 163 58 / .14);
+  font-size: .875rem;
+}
+
+.swipe-labeled-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  width: auto !important;
+  min-width: 3.9rem;
+  min-height: 44px;
+  height: auto !important;
+  padding: .3rem .45rem;
+  font-size: .75rem;
+}
+
+@media (max-width: 1279px) {
+  .swipe-mode-panel .swipe-workspace {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .swipe-mode-panel .swipe-stage { order: -1; flex: 0 0 auto; min-height: auto; max-height: none; padding-bottom: .35rem; }
+  .swipe-mode-panel .swipe-action-row { position: relative !important; right: auto; bottom: auto; left: auto; }
+  .swipe-mode-panel .swipe-left-panel, .swipe-mode-panel .swipe-side-panel {
+    flex: 0 0 auto; min-height: auto; max-height: none; overflow: visible;
+  }
+}
+
+@media (max-width: 560px) {
+  .discovery-intro { grid-template-columns: minmax(0, 1fr); }
+  .discovery-sleeve { display: none; }
+  .swipe-mode-panel .swipe-card-shell { width: min(100%, 19rem); }
+  .swipe-mode-panel .swipe-action-row { width: 100%; gap: .35rem !important; flex-wrap: wrap; }
+  .swipe-labeled-action { min-width: 3.1rem; }
+  .swipe-labeled-action img { height: 1.05rem; width: 1.05rem; }
+}
