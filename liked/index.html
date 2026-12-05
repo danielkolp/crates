@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/crates/favicon.svg" />
+    <link rel="preload" href="/crates/images/logo.png" as="image" />
+    <link rel="preload" href="/crates/images/logo-darkmode.png" as="image" />
+    <script>
+      ;(function (location) {
+        if (location.search[1] === '/') {
+          const decoded = location.search
+            .slice(1)
+            .split('&')
+            .map((segment) => segment.replace(/~and~/g, '&'))
+            .join('?')
+          const nextPath = `${location.pathname.slice(0, -1)}${decoded}${location.hash}`
+          window.history.replaceState(null, '', nextPath)
+        }
+      })(window.location)
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crates</title>
+    <script type="module" crossorigin src="/crates/assets/index-D_PAgA0h.js"></script>
+    <link rel="stylesheet" crossorigin href="/crates/assets/index-DOC0MOCO.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
