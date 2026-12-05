@@ -89,6 +89,7 @@ function SwipeMode({
   isPlaying = false,
   isPlaybackLoading = false,
   isLiked = false,
+  onNewCrate,
   onSave,
   onSkip,
   onGem,
@@ -610,7 +611,8 @@ function SwipeMode({
       <section className={`panel grid h-full min-h-0 place-items-center p-8 ${isDarkMode ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-900'}`}>
         <div className="space-y-2 text-center">
           <p className="text-2xl font-semibold">No tracks in queue</p>
-          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>Hit "New crate" to refill it with fresh digs.</p>
+          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>Try another shelf to find more tracks.</p>
+          <button type="button" className="ui-raw ui-chip-button" onClick={onNewCrate}>New crate</button>
         </div>
       </section>
     )

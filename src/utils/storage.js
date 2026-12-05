@@ -92,7 +92,7 @@ export function pruneHistory(history, now = Date.now()) {
 
   return history.filter((entry) => {
     const timestamp = Date.parse(entry?.at)
-    return Number.isFinite(timestamp) && now - timestamp <= HISTORY_RETENTION_MS
+    return Number.isFinite(timestamp) && timestamp <= now && now - timestamp < HISTORY_RETENTION_MS
   })
 }
 
@@ -101,7 +101,7 @@ export function getHistory() {
 }
 
 export function saveHistory(history) {
-  writeStorageValue(STORAGE_KEYS.history, history)
+  writeStorageValue(STORAGE_KEYS.history, pruneHistory(history))
 }
 
 export function buildHistoryEntry(trackId, action) {

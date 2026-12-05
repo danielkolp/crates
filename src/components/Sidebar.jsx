@@ -309,9 +309,9 @@ function Sidebar({
           <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>.
         </p>
         <p className="mt-1.5 flex gap-2">
-          <Link to="/terms">Terms</Link>
+          <Link to="/terms/">Terms</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/privacy">Privacy</Link>
+          <Link to="/privacy/">Privacy</Link>
         </p>
       </div>
     </aside>

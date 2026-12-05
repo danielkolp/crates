@@ -24,9 +24,9 @@ function LegalShell({ title, children }) {
       </header>
       {children}
       <footer className="ui-legal-footer">
-        <Link to="/terms">Terms of Use</Link>
+        <Link to="/terms/">Terms of Use</Link>
         <span aria-hidden="true">·</span>
-        <Link to="/privacy">Privacy Policy</Link>
+        <Link to="/privacy/">Privacy Policy</Link>
         <span aria-hidden="true">·</span>
         <ExternalLink href={CONTACT_URL}>Contact</ExternalLink>
       </footer>
@@ -103,7 +103,7 @@ export function TermsOfUse() {
         <p>
           Questions about these terms can be raised on the{' '}
           <ExternalLink href={CONTACT_URL}>Crates issue tracker</ExternalLink>. See also our{' '}
-          <Link to="/privacy">Privacy Policy</Link>.
+          <Link to="/privacy/">Privacy Policy</Link>.
         </p>
       </section>
     </LegalShell>
@@ -211,10 +211,10 @@ export function PrivacyPolicy() {
         <h3>4. How long information is kept</h3>
         <ul>
           <li>
-            YouTube API Data is held only in memory while Crates is open, for at most 7 days, and is
-            discarded when you close the tab. It is never written to permanent storage.
+            Titles, thumbnails and public statistics are cached only in memory while Crates is open and
+            discarded when you close the tab. Saved lists keep video IDs, not the video metadata.
           </li>
-          <li>Listening history is deleted automatically after 30 days.</li>
+          <li>Crates removes listening history after 30 days while the app is open or the next time you open it.</li>
           <li>Saved lists and settings stay in your browser until you delete them.</li>
         </ul>
       </section>
@@ -223,7 +223,8 @@ export function PrivacyPolicy() {
         <h3>5. Your choices</h3>
         <p>
           You can delete everything Crates has stored in this browser at any time with the button below,
-          or by clearing your browser&rsquo;s site data. Crates never requests access to your Google
+          or by clearing your browser&rsquo;s site data. Deleting Crates data does not delete anything
+          from YouTube or your Google account. Crates never requests access to your Google
           account; you can review apps that do have access in your{' '}
           <ExternalLink href={GOOGLE_SECURITY_SETTINGS_URL}>Google security settings</ExternalLink>.
         </p>

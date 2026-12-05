@@ -23,7 +23,7 @@ const WORKFLOW_STEPS = [
     title: 'Start a crate',
     icon: BsSearch,
     description:
-      'The seed creates a music-digging route. Crates starts by loading the first search lane.',
+      'The seed picks one hand-curated shelf to search, from label runs to white-label B-sides.',
   },
   {
     title: 'Remove junk',
@@ -32,23 +32,23 @@ const WORKFLOW_STEPS = [
       'Shorts, tutorials, playlists, reactions, podcasts, and weak matches are filtered out.',
   },
   {
-    title: 'Rank tracks',
+    title: 'Keep YouTube’s order',
     icon: BsGraphUpArrow,
     description:
-      'Tracks move up when they look like real music uploads with useful metadata and believable engagement.',
+      'Crates keeps YouTube’s relevance order after filtering out things like Shorts, compilations and long mixes.',
   },
   {
     title: 'Dig deeper',
     icon: BsShuffle,
     description:
-      'When the queue runs low, Crates can load the next lane from the same seed.',
+      'Swipe through what is already loaded. When the crate runs out, start a new dig to try another shelf.',
   },
 ]
 
-const SCORE_FACTORS = [
+const RESULT_RULES = [
   'real music metadata',
   'low-view discovery',
-  'engagement vs views',
+  'YouTube relevance',
   'clean upload signals',
   'less spam risk',
   'style confidence',
@@ -85,19 +85,6 @@ function getDisplaySeed(discoverySeed) {
   return String(discoverySeed?.numericSeed || discoverySeed?.id || discoverySeed?.seed || '00000000')
 }
 
-function getWindowLabel(discoverySeed) {
-  const startYear = Number(discoverySeed.year)
-
-  if (!Number.isFinite(startYear)) {
-    return String(discoverySeed.year || '')
-  }
-
-  if (discoverySeed.windowSpanYears <= 1) {
-    return String(startYear)
-  }
-
-  return `${startYear}-${startYear + discoverySeed.windowSpanYears - 1}`
-}
 
 function getSeedSegment(seed, index) {
   const value = String(seed || '00000000')
@@ -111,18 +98,17 @@ function getSeedParts(discoverySeed) {
   const displaySeed = getDisplaySeed(discoverySeed)
   const queryPlan = discoverySeed.queryPlan || []
   const firstLane = queryPlan[0] || {}
-  const secondLane = queryPlan[1] || {}
 
   return [
     {
       id: 'crate',
       digits: getSeedSegment(displaySeed, 0),
       label: 'Crate vibe',
-      value: discoverySeed.style || 'music discovery',
+      value: firstLane.label,
       icon: BsShuffle,
       description:
         'This is the general direction of the crate. One seed might lean toward techno, another toward garage, house, rap, or something else.',
-      example: discoverySeed.style || 'music discovery',
+      example: firstLane.label,
     },
     {
       id: 'terms',
@@ -148,12 +134,11 @@ function getSeedParts(discoverySeed) {
       id: 'lanes',
       digits: getSeedSegment(displaySeed, 3),
       label: 'Search lanes',
-      value: `${queryPlan.length || 0} lanes`,
+      value: `1 lane`,
       icon: BsSearch,
       description:
-        'A seed can create multiple lanes. Crates starts with one lane, then can load another from the same seed when you keep swiping.',
-      example:
-        secondLane.searchQuery || firstLane.searchQuery || 'More tracks from the same crate',
+        'One seed picks one shelf. You can swipe through the results without starting another API search.',
+      example: firstLane.searchQuery,
     },
   ]
 }
@@ -269,27 +254,27 @@ function HowItWorks() {
   const summaryRows = [
     {
       label: 'Crate vibe',
-      value: discoverySeed.style,
+      value: discoverySeed.queryPlan[0].label,
       icon: BsTag,
     },
     {
       label: 'Search words',
-      value: discoverySeed.format,
+      value: discoverySeed.queryPlan[0].format || "Individual tracks",
       icon: BsCardText,
     },
     {
       label: 'Digging clues',
-      value: discoverySeed.context,
+      value: discoverySeed.queryPlan[0].label,
       icon: BsBullseye,
     },
     {
-      label: 'Upload era',
-      value: getWindowLabel(discoverySeed),
+      label: 'Shelf focus',
+      value: discoverySeed.queryPlan[0].year,
       icon: BsCalendar3,
     },
     {
       label: 'Search lanes',
-      value: `${discoverySeed.queryPlan.length} lanes`,
+      value: `1 lane`,
       icon: BsSearch,
     },
   ]
@@ -330,7 +315,7 @@ function HowItWorks() {
           </h2>
           <p className="how-muted-text mt-2 max-w-3xl text-sm font-medium leading-6 text-zinc-700 dark:text-zinc-400">
             A seed is a crate number. It creates a repeatable route for finding music.
-            Crates starts with one search lane, then can dig deeper into the same seed.
+            Crates uses one search for each new dig. Swiping does not run another search.
           </p>
         </div>
 
@@ -431,7 +416,7 @@ function HowItWorks() {
 
               <div className="how-inset-panel mt-4 rounded-xl border border-zinc-300 bg-[#fffdf8] p-3 dark:border-white/10 dark:bg-black/40">
                 <p className="how-muted-text text-xs font-bold leading-5 text-zinc-700 dark:text-zinc-300">
-                  New seed = new crate. More lanes = deeper digging inside the same crate.
+                  A new seed picks another shelf, with the same genre if you have one selected.
                 </p>
               </div>
             </aside>
@@ -475,8 +460,8 @@ function HowItWorks() {
               The routes this seed can dig through
             </h3>
             <p className="how-muted-text mt-2 max-w-3xl text-sm font-medium leading-6 text-zinc-700 dark:text-zinc-400">
-              Think of each lane like another row in the same record crate. Crates starts with
-              the first lane, then loads more from the same seed only when needed.
+              Think of a lane like a labeled shelf at a record store. Crates looks at
+              one shelf per dig, and loads the track details in one batch.
             </p>
           </div>
 
@@ -516,7 +501,7 @@ function HowItWorks() {
             >
               {showAllQueries
                 ? 'Show first 3 lanes'
-                : `View all ${discoverySeed.queryPlan.length} lanes`}
+                : `View all 1 lane`}
 
               {showAllQueries ? (
                 <BsChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -566,17 +551,17 @@ function HowItWorks() {
         <Panel className="p-5 lg:p-6">
           <SectionLabel>Ranking</SectionLabel>
           <h3 className="how-strong-text mt-1 text-xl font-black tracking-[-0.03em] text-zinc-950 dark:text-white">
-            Why some tracks move up
+            Where the result order comes from
           </h3>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            {SCORE_FACTORS.map((factor) => (
+            {RESULT_RULES.map((factor) => (
               <Pill key={factor}>{factor}</Pill>
             ))}
           </div>
 
           <p className="how-muted-text mt-4 text-sm font-medium leading-6 text-zinc-700 dark:text-zinc-400">
-            Low views are not enough by themselves. A track still needs signs that it is real music
+            The shelf decides what to ask for. YouTube supplies the result order; Crates filters for individual music tracks
             and not spam.
           </p>
         </Panel>
@@ -625,9 +610,9 @@ function HowItWorks() {
           <a href="http://www.google.com/policies/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a>.
         </p>
         <p className="mt-1.5 flex justify-center gap-2">
-          <Link to="/terms">Terms of Use</Link>
+          <Link to="/terms/">Terms of Use</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/privacy/">Privacy Policy</Link>
         </p>
       </footer>
     </section>

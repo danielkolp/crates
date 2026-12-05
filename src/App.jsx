@@ -24,6 +24,8 @@ import {
   saveCrates,
   saveHistory,
   buildHistoryEntry,
+  pruneHistory,
+  HISTORY_RETENTION_MS,
   getLikedTrackIds,
   saveLikedTrackIds,
   getGemTrackIds,
@@ -34,16 +36,12 @@ import {
   addTrackToCrate as addTrackToCrateApi,
   createDiscoverySeed,
   createNumericSeed,
-  findYouTubeSeedsForTrack,
   getLastSearchStatus,
   getSearchListRateLimitState,
-  getYouTubeGemScore,
-  getYouTubeGemScoreDetails,
-  logYouTubeGemScore,
   normalizeNumericSeed,
   searchTracks,
 } from './api/youtubeClient'
-import { diversifyTracks } from './utils/filterTracks'
+import { selectDigResults } from './data/digLanes'
 
 const SCREEN_TO_PATH = {
   digger: '/search',
@@ -74,7 +72,7 @@ const DEFAULT_FILTERS = {
   musicTracksOnly: true,
   preferTopicChannels: true,
   hideShorts: true,
-  sortBy: 'gemScore',
+  sortBy: 'relevance',
   activeTags: [],
 }
 
@@ -86,7 +84,6 @@ const DEFAULT_SEARCH_STATUS = {
   message: 'Ready for live YouTube search.',
 }
 
-const LAZY_DISCOVERY_REMAINING_THRESHOLD = 6
 const WIDE_LAYOUT_QUERY = '(min-width: 1280px)'
 const TOAST_EXIT_MS = 220
 const RATE_LIMIT_PREVIEW_WINDOW_MS = 10 * 1000
@@ -206,22 +203,6 @@ function getHistoryActionClass(action) {
   return 'border-zinc-300 bg-zinc-50 text-zinc-700'
 }
 
-function mergeUniqueTracks(existingTracks = [], incomingTracks = []) {
-  const seenTrackIds = new Set(existingTracks.map((track) => track.id))
-  const nextTracks = [...existingTracks]
-
-  incomingTracks.forEach((track) => {
-    if (!track?.id || seenTrackIds.has(track.id)) {
-      return
-    }
-
-    seenTrackIds.add(track.id)
-    nextTracks.push(track)
-  })
-
-  return nextTracks
-}
-
 function addTracksToCatalog(catalog, tracks = []) {
   const nextCatalog = { ...catalog }
 
@@ -285,17 +266,17 @@ function App() {
   const [toasts, setToasts] = useState([])
 
   const autoplayNextSwipeRef = useRef(false)
-  const discoverySessionRef = useRef({
-    seedKey: '',
-    discoverySeed: null,
-    searchFilters: null,
-    nextQueueIndex: 1,
-    exhausted: true,
-    isExpanding: false,
-  })
   const toastTimersRef = useRef(new Map())
 
-  const filteredTracks = useMemo(() => diversifyTracks(allTracks), [allTracks])
+  const filteredTracks = useMemo(() => selectDigResults(allTracks, filters), [allTracks, filters])
+  // Raw-statistic display preferences only change the local list.
+  const lanePreferences = JSON.stringify(Object.fromEntries(
+    Object.entries(filters).filter(([key]) => !['sortBy', 'maxViews', 'lowViewsOnly'].includes(key)),
+  ))
+  const isLegalPage = activeScreen === 'terms' || activeScreen === 'privacy'
+  const currentLane = useMemo(() => createDiscoverySeed(
+    currentDiscoverySeed, JSON.parse(lanePreferences),
+  ).queryPlan[0], [currentDiscoverySeed, lanePreferences])
   const tracksById = trackCatalog
   const playbackQueue = activeScreen === 'digger' ? filteredTracks : allTracks
   const selectedTrack = selectedTrackId ? tracksById[selectedTrackId] : null
@@ -472,52 +453,6 @@ function App() {
   }, [])
 
   useEffect(() => {
-    // Internal ranking diagnostics stay out of production builds.
-    if (!import.meta.env.DEV) {
-      return undefined
-    }
-
-    window.getYouTubeGemScore = getYouTubeGemScore
-    window.getYouTubeGemScoreDetails = getYouTubeGemScoreDetails
-    window.logYouTubeGemScore = logYouTubeGemScore
-
-    return () => {
-      delete window.getYouTubeGemScore
-      delete window.getYouTubeGemScoreDetails
-      delete window.logYouTubeGemScore
-    }
-  }, [])
-
-  useEffect(() => {
-    window.findYouTubeSeedsForTrack = (link, options = {}) => {
-      const {
-        filters: optionFilters = {},
-        startSeed,
-        ...scanOptions
-      } = options || {}
-      const scanFilters = {
-        ...withLockedTrackFilters({
-          ...filters,
-          digDeeperTags: digDeeperActive ? digDeeperTags : [],
-        }),
-        ...optionFilters,
-      }
-
-      return findYouTubeSeedsForTrack(link, {
-        startSeed: startSeed ?? currentDiscoverySeed,
-        ...scanOptions,
-        filters: scanFilters,
-      })
-    }
-    window.reverseEngineerYouTubeSeeds = window.findYouTubeSeedsForTrack
-
-    return () => {
-      delete window.findYouTubeSeedsForTrack
-      delete window.reverseEngineerYouTubeSeeds
-    }
-  }, [currentDiscoverySeed, digDeeperActive, digDeeperTags, filters])
-
-  useEffect(() => {
     saveCrates(crates)
   }, [crates])
 
@@ -531,6 +466,23 @@ function App() {
 
   useEffect(() => {
     saveHistory(history)
+    if (!history.length) return undefined
+    const oldestAt = Math.min(...history.map((entry) => Date.parse(entry.at)))
+    const expire = () => setHistory((prev) => {
+      const next = pruneHistory(prev)
+      return next.length === prev.length ? prev : next
+    })
+    const timer = window.setTimeout(expire, Math.min(2_147_483_647,
+      Math.max(oldestAt + HISTORY_RETENTION_MS - Date.now() + 1, 1)))
+    const interval = window.setInterval(expire, 60 * 60 * 1000)
+    document.addEventListener('visibilitychange', expire)
+    window.addEventListener('focus', expire)
+    return () => {
+      window.clearInterval(interval)
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', expire)
+      window.removeEventListener('focus', expire)
+    }
   }, [history])
 
   useEffect(() => {
@@ -542,7 +494,7 @@ function App() {
   }, [isDarkMode])
 
   useEffect(() => {
-    if (isDemoMode) {
+    if (isDemoMode || isLegalPage) {
       return undefined
     }
 
@@ -557,21 +509,12 @@ function App() {
       async function runSearch() {
         try {
           const searchFilters = withLockedTrackFilters({
-            ...filters,
+            ...JSON.parse(lanePreferences),
             digDeeperTags: digDeeperActive ? digDeeperTags : [],
             refreshKey: searchRefreshKey,
           })
           const discoverySeed = createDiscoverySeed(currentDiscoverySeed, searchFilters)
           const seedKey = normalizeNumericSeed(discoverySeed)
-          const nextDiscoverySession = {
-            seedKey,
-            discoverySeed,
-            searchFilters,
-            nextQueueIndex: 1,
-            exhausted: (discoverySeed.queryPlan?.length || 0) <= 1,
-            isExpanding: false,
-          }
-
           const tracks = await searchTracks(
             '',
             {
@@ -594,7 +537,6 @@ function App() {
             return
           }
 
-          discoverySessionRef.current = nextDiscoverySession
           setCurrentDiscoverySeed(seedKey)
           setAllTracks(tracks)
 
@@ -615,14 +557,6 @@ function App() {
 
           if (!isCancelled) {
             setSearchRateLimit(getSearchListRateLimitState())
-            discoverySessionRef.current = {
-              seedKey: '',
-              discoverySeed: null,
-              searchFilters: null,
-              nextQueueIndex: 1,
-              exhausted: true,
-              isExpanding: false,
-            }
             setAllTracks([])
             setSelectedTrackId(null)
             setCurrentTrackId(null)
@@ -655,7 +589,7 @@ function App() {
       window.clearTimeout(loadingTimer)
       window.clearTimeout(searchTimer)
     }
-  }, [currentDiscoverySeed, filters, digDeeperActive, digDeeperTags, searchRefreshKey, isDemoMode])
+  }, [currentDiscoverySeed, lanePreferences, digDeeperActive, digDeeperTags, searchRefreshKey, isDemoMode, isLegalPage])
 
   useEffect(() => {
     if (activeScreen !== 'swipe' || !swipeTrack || isLoadingTracks) {
@@ -1153,7 +1087,13 @@ function App() {
     setIsLoadingTracks(true)
     setSwipedTrackIds([])
     setSearchStatus(DEFAULT_SEARCH_STATUS)
-    setCurrentDiscoverySeed(normalizeNumericSeed(createNumericSeed()))
+    const preferences = JSON.parse(lanePreferences)
+    let seed = createNumericSeed()
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      if (createDiscoverySeed(seed, preferences).queryPlan[0].label !== currentLane.label) break
+      seed = createNumericSeed()
+    }
+    setCurrentDiscoverySeed(normalizeNumericSeed(seed))
   }
 
   function handleSetDiscoverySeed() {
@@ -1194,88 +1134,6 @@ function App() {
     })
   }
 
-  async function loadMoreDiscoveryTracks() {
-    const session = discoverySessionRef.current
-
-    if (
-      isDemoMode ||
-      session.isExpanding ||
-      session.exhausted ||
-      !session.discoverySeed ||
-      !session.searchFilters
-    ) {
-      return
-    }
-
-    const queueIndex = session.nextQueueIndex
-
-    session.isExpanding = true
-
-    try {
-      const tracks = await searchTracks(
-        '',
-        {
-          ...session.searchFilters,
-          discoverySeed: session.discoverySeed,
-          discoveryQueueIndex: queueIndex,
-          discoveryLoadReason: 'lazy',
-        },
-      )
-
-      const latestSession = discoverySessionRef.current
-
-      if (latestSession.seedKey !== session.seedKey) {
-        return
-      }
-
-      const latestSearchStatus = getLastSearchStatus()
-      setSearchRateLimit(getSearchListRateLimitState())
-
-      if (latestSearchStatus.isQuotaExceeded) {
-        setSearchStatus(latestSearchStatus)
-        return
-      }
-
-      if (latestSearchStatus.isRateLimited) {
-        setSearchStatus(latestSearchStatus)
-        return
-      }
-
-      latestSession.nextQueueIndex = queueIndex + 1
-      latestSession.exhausted = latestSession.nextQueueIndex >= (latestSession.discoverySeed.queryPlan?.length || 0)
-
-      if (tracks.length > 0) {
-        setAllTracks((prevTracks) => mergeUniqueTracks(prevTracks, tracks))
-        setTrackCatalog((prevCatalog) => addTracksToCatalog(prevCatalog, tracks))
-      }
-
-      setSearchStatus(latestSearchStatus)
-    } catch (error) {
-      console.error('[CrateDigger][app] lazy discovery expansion failed', error)
-
-      setSearchRateLimit(getSearchListRateLimitState())
-      setSearchStatus({
-        source: 'youtube',
-        usedFallback: false,
-        isQuotaExceeded: Boolean(error?.isDailyQuotaExceeded || error?.quotaReason),
-        isRateLimited: Boolean(error?.isSearchRateLimited),
-        rateLimitReason: error?.rateLimitReason || '',
-        rateLimitResetAt: error?.rateLimitResetAt || 0,
-        rateLimitRemainingMs: error?.retryAfterMs || 0,
-        errorReason: error?.quotaReason || error?.reason,
-        message: error?.isSearchRateLimited
-          ? error.message
-          : 'Search failed. Check your YouTube API key or quota.',
-      })
-    } finally {
-      const latestSession = discoverySessionRef.current
-
-      if (latestSession.seedKey === session.seedKey) {
-        latestSession.isExpanding = false
-      }
-    }
-  }
-
   function handleSwipeAdvance({ forcePlaybackAdvance = false } = {}) {
     const currentSwipeTrack = swipeTrack
 
@@ -1287,7 +1145,6 @@ function App() {
     nextSwiped.add(currentSwipeTrack.id)
     const nextTrack = swipeQueue.find((track) => !nextSwiped.has(track.id))
     const nextSwipedTrackIds = Array.from(nextSwiped)
-    const nextRemainingCount = Math.max(swipeQueue.length - nextSwiped.size, 0)
 
     const hasConsumedSwipeBatch = swipeQueue.length > 0 && nextSwiped.size >= swipeQueue.length
 
@@ -1296,7 +1153,6 @@ function App() {
 
       if (!isDemoMode) {
         setSwipedTrackIds(nextSwipedTrackIds)
-        void loadMoreDiscoveryTracks()
         return
       }
 
@@ -1305,10 +1161,6 @@ function App() {
     }
 
     setSwipedTrackIds(nextSwipedTrackIds)
-
-    if (!isDemoMode && nextRemainingCount < LAZY_DISCOVERY_REMAINING_THRESHOLD) {
-      void loadMoreDiscoveryTracks()
-    }
 
     if (nextTrack && (activeScreen === 'swipe' || forcePlaybackAdvance)) {
       setPlayerProgress(0)
@@ -1445,6 +1297,16 @@ function App() {
                       </div>
                     )}
 
+                    {!isDemoMode && (
+                      <div className="panel flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+                        <div>
+                          <p className="muted-label">Dig lane · Curated by Crates</p>
+                          <h2 className="text-sm font-bold">{currentLane.label}</h2>
+                        </div>
+                        <p className="muted-label">{currentLane.year}</p>
+                      </div>
+                    )}
+
                     <FilterBar
                       tracks={allTracks}
                       filters={filters}
@@ -1487,6 +1349,7 @@ function App() {
                     isPlaying={Boolean(swipeTrack && isPlaying && currentTrackId === swipeTrack.id)}
                     isPlaybackLoading={Boolean(swipeTrack && playbackLoadingTrackId === swipeTrack.id)}
                     isLiked={Boolean(swipeTrack && likedTrackIdSet.has(swipeTrack.id))}
+                    onNewCrate={handleRegenerateSeed}
                     onSave={handleSwipeSave}
                     onSkip={handleSwipeSkip}
                     onGem={handleSwipeGem}
