@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { clampDockPosition } from '../utils/videoDock'
 
@@ -59,7 +60,7 @@ function MovableVideoDock({ visible, onClose, children }) {
     setPosition(clamp(rect.left + offset[0], rect.top + offset[1]))
   }
 
-  return (
+  return createPortal(
     <section
       ref={panelRef}
       hidden={!visible}
@@ -87,7 +88,8 @@ function MovableVideoDock({ visible, onClose, children }) {
         <button type="button" className="ui-raw ui-chip-button" aria-label="Close YouTube miniplayer" onClick={onClose}>Close</button>
       </div>
       <div className="ui-visible-video-frame">{children}</div>
-    </section>
+    </section>,
+    document.body,
   )
 }
 
