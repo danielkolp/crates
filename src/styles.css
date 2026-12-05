@@ -3988,7 +3988,7 @@
   right: 1rem;
   bottom: calc(var(--ui-player-h, 112px) + 12px);
   z-index: 51;
-  width: min(360px, calc(100vw - 32px));
+  width: min(320px, calc(100vw - 24px));
   padding: 0.5rem;
   border: 1px solid #777;
   border-radius: 0.75rem;
@@ -4009,3 +4009,20 @@
   height: 200px;
   border: 0;
 }
+
+.ui-visible-video-grip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ui-visible-video-grip:active { cursor: grabbing; }
+.ui-visible-video-grip:focus-visible { outline: 2px solid currentColor; }

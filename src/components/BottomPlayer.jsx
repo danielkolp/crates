@@ -1,3 +1,4 @@
+import MovableVideoDock from './MovableVideoDock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { publicAsset } from '../utils/assetUrl'
 
@@ -1104,21 +1105,13 @@ function BottomPlayer({
           </span>
         </div>
 
-        <section
-          hidden={!videoVisible}
-          aria-label="YouTube video player"
-          className="ui-visible-video-panel"
-        >
-          <div className="ui-visible-video-header">
-            <span>YouTube video</span>
-            <button type="button" className="ui-raw ui-chip-button" onClick={() => {
-              runImmediatePlaybackSync(false)
-              setShowVideo(false)
-              onTogglePlay?.(false)
-            }}>Close video</button>
-          </div>
-          <div className="ui-visible-video-frame"><div ref={audioHostRef} /></div>
-        </section>
+        <MovableVideoDock visible={videoVisible} onClose={() => {
+          runImmediatePlaybackSync(false)
+          setShowVideo(false)
+          onTogglePlay?.(false)
+        }}>
+          <div ref={audioHostRef} />
+        </MovableVideoDock>
       </div>
 
       {mobileNav}

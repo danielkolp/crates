@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import { clampDockPosition } from '../src/utils/videoDock.js'
 import { getBookmarkIds, hasApiDataExpired, MAX_API_DATA_AGE_MS } from '../src/utils/apiRetention.js'
 import { selectDigResults } from '../src/data/digLanes.js'
 import { HISTORY_RETENTION_MS, pruneHistory } from '../src/utils/storage.js'
 
+assert.deepEqual(clampDockPosition(530, 999, 250, 250, 375, 720), { left: 117, top: 462 })
+assert.deepEqual(clampDockPosition(-100, 100, 300, 245, 1024, 768), { left: 8, top: 100 })
 const start = Date.parse('2026-12-05')
 const dated = (at) => ({ at: new Date(at).toISOString() })
 assert.deepEqual(pruneHistory([
