@@ -201,7 +201,7 @@ export function PrivacyPolicy() {
           <strong>localStorage</strong> and <strong>sessionStorage</strong>, and reads it back when you
           return. Crates does not set cookies itself. However, the{' '}
           <strong>YouTube embedded player</strong> that Crates uses to play tracks is provided by Google
-          and may place, read or recognise cookies and similar technologies on your device or browser.
+          and may place, read or recognise cookies and similar technologies on your device or browser. Crates checks YouTube’s embeddability and Made for Kids designation before opening an inline player; other videos can be opened directly on YouTube.
           Google Fonts and GitHub Pages may also receive information from your browser as described
           above.
         </p>
@@ -211,11 +211,12 @@ export function PrivacyPolicy() {
         <h3>4. How long information is kept</h3>
         <ul>
           <li>
-            Titles, thumbnails and public statistics are cached only in memory while Crates is open and
-            discarded when you close the tab. Saved lists keep video IDs, not the video metadata.
+            Public video metadata, including titles and statistics, is held in app memory for no more
+            than 24 hours or until the tab closes, whichever comes first. On a fresh visit to a saved
+            list, Crates looks up the saved video IDs with YouTube, reusing fresh details for up to 12 hours.
           </li>
           <li>Crates removes listening history after 30 days while the app is open or the next time you open it.</li>
-          <li>Saved lists and settings stay in your browser until you delete them.</li>
+          <li>Your bookmarks (video IDs you chose to save), playlist names and settings stay in your browser until you delete them. An unavailable video does not erase your bookmark.</li>
         </ul>
       </section>
 

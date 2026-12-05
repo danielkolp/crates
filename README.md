@@ -16,4 +16,4 @@ Run `npm run deploy` from an authenticated checkout with the existing project’
 
 ## Discovery budget
 
-A cold dig requests at most one `search.list` page (up to 40 videos) and one batched `videos.list` lookup; visits with fresh cached data can reuse it. Swiping does not run another search. Sort and max-views controls operate on loaded results. Public video metadata is cached in memory; history entries expire after 30 days.
+A cold dig requests at most one `search.list` page (up to 40 videos) and one batched `videos.list` lookup; visits with fresh cached data can reuse it. Swiping does not run another search. Sort and max-views controls operate on loaded results. Public video metadata stays in memory for at most 24 hours in a running tab. Saved collections get fresh video details in batches using videos.list without a search call. Browser bookmarks (IDs explicitly saved by users) stay until the user removes them; unavailable videos do not erase bookmarks. History entries expire after 30 days.

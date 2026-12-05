@@ -1,3 +1,4 @@
+import MovableVideoDock from './MovableVideoDock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { publicAsset } from '../utils/assetUrl'
 
@@ -204,6 +205,8 @@ function BottomPlayer({
   mobileNav = null,
 }) {
   const [isPlayerReady, setIsPlayerReady] = useState(false)
+  const [showVideo, setShowVideo] = useState(false)
+  const allowedVideoId = currentTrack?.canEmbed ? currentTrack.youtubeVideoId : ''
   const [isScrubbing, setIsScrubbing] = useState(false)
   const [scrubPercent, setScrubPercent] = useState(null)
   const audioHostRef = useRef(null)
@@ -226,7 +229,7 @@ function BottomPlayer({
   const onProgressChangeRef = useRef(onProgressChange)
   const onTrackEndRef = useRef(onTrackEnd)
   const currentTrackIdRef = useRef(currentTrack?.id || null)
-  const currentVideoIdRef = useRef(currentTrack?.youtubeVideoId || '')
+  const currentVideoIdRef = useRef(allowedVideoId)
   const trackDurationSeconds = getTrackDurationSeconds(currentTrack)
 
   const clearPlaySyncTimers = useCallback(() => {
@@ -466,7 +469,7 @@ function BottomPlayer({
 
   useEffect(() => {
     const nextTrackId = currentTrack?.id || null
-    const nextVideoId = currentTrack?.youtubeVideoId || ''
+    const nextVideoId = allowedVideoId
     const trackChanged =
       currentTrackIdRef.current !== nextTrackId ||
       currentVideoIdRef.current !== nextVideoId
@@ -485,7 +488,7 @@ function BottomPlayer({
       trackEndedRef.current = false
       onProgressChange?.(0)
     }
-  }, [currentTrack?.id, currentTrack?.youtubeVideoId, onProgressChange, clearPlaySyncTimers])
+  }, [currentTrack?.id, allowedVideoId, onProgressChange, clearPlaySyncTimers])
 
   useEffect(() => {
     isPlayingRef.current = Boolean(isPlaying)
@@ -504,7 +507,7 @@ function BottomPlayer({
   }, [scrubPercent])
 
   useEffect(() => {
-    if (currentTrack?.youtubeVideoId) {
+    if (allowedVideoId) {
       return
     }
 
@@ -523,11 +526,33 @@ function BottomPlayer({
     } catch {
       // Ignore occasional transient YouTube API errors.
     }
-  }, [clearPlaySyncTimers, currentTrack?.youtubeVideoId, onPlaybackStateChange, onProgressChange, setPlaybackLoading])
+  }, [clearPlaySyncTimers, allowedVideoId, onPlaybackStateChange, onProgressChange, setPlaybackLoading])
+
+  useEffect(() => {
+    if (!isPlaying || !allowedVideoId) return undefined
+    const reveal = window.setTimeout(() => setShowVideo(true), 0)
+    return () => window.clearTimeout(reveal)
+  }, [isPlaying, allowedVideoId])
+
+  const videoVisible = Boolean(allowedVideoId && (showVideo || isPlaying || playbackCommand?.shouldPlay))
+
+  useEffect(() => {
+    const stopIfHidden = () => {
+      if (!document.hidden) return
+      clearPlaySyncTimers()
+      try { playerRef.current?.pauseVideo?.() } catch { /* Player may be switching tracks. */ }
+      if (!isPlayingRef.current) return
+      isPlayingRef.current = false
+      onPlaybackStateChangeRef.current?.(false)
+    }
+    document.addEventListener('visibilitychange', stopIfHidden)
+    return () => document.removeEventListener('visibilitychange', stopIfHidden)
+  }, [clearPlaySyncTimers])
 
   useEffect(() => {
     if (
-      !currentTrack?.youtubeVideoId ||
+      !videoVisible ||
+      !allowedVideoId ||
       playerRef.current ||
       isPlayerCreationPendingRef.current ||
       !audioHostRef.current
@@ -535,7 +560,7 @@ function BottomPlayer({
       return undefined
     }
 
-    const initialVideoId = currentTrack.youtubeVideoId
+    const initialVideoId = allowedVideoId
     isPlayerCreationPendingRef.current = true
 
     loadYouTubeIframeApi()
@@ -551,8 +576,7 @@ function BottomPlayer({
           videoId: initialVideoId,
           playerVars: {
             autoplay: 0,
-            controls: 0,
-            disablekb: 1,
+            controls: 1,
             playsinline: 1,
             rel: 0,
             origin: window.location.origin,
@@ -654,17 +678,17 @@ function BottomPlayer({
           setIsPlayerReady(false)
         }
       })
-  }, [clearPlaySyncTimers, completeCurrentTrack, currentTrack?.youtubeVideoId, ensureRequestedVideoLoaded, scheduleDirectPlayRetries, setPlaybackLoading])
+  }, [clearPlaySyncTimers, completeCurrentTrack, allowedVideoId, videoVisible, ensureRequestedVideoLoaded, scheduleDirectPlayRetries, setPlaybackLoading])
 
   useEffect(() => {
     const commandAppliesToTrack =
       playbackCommand?.trackId &&
       currentTrack?.id &&
       playbackCommand.trackId === currentTrack.id
-    const desiredShouldPlay = commandAppliesToTrack
+    const desiredShouldPlay = !document.hidden && (commandAppliesToTrack
       ? Boolean(playbackCommand.shouldPlay)
-      : Boolean(isPlaying)
-    const videoId = currentTrack?.youtubeVideoId || ''
+      : Boolean(isPlaying))
+    const videoId = allowedVideoId
 
     isPlayingRef.current = desiredShouldPlay
     setPlaybackLoading(Boolean(desiredShouldPlay && videoId), currentTrack?.id || null)
@@ -681,7 +705,7 @@ function BottomPlayer({
   }, [
     clearPlaySyncTimers,
     currentTrack?.id,
-    currentTrack?.youtubeVideoId,
+    allowedVideoId,
     isPlayerReady,
     isPlaying,
     setPlaybackLoading,
@@ -733,7 +757,7 @@ function BottomPlayer({
   }, [isScrubbing, onProgressChange, trackDurationSeconds])
 
   useEffect(() => {
-    if (!currentTrack?.youtubeVideoId) {
+    if (!allowedVideoId) {
       if (progressIntervalRef.current) {
         window.clearInterval(progressIntervalRef.current)
         progressIntervalRef.current = null
@@ -837,7 +861,7 @@ function BottomPlayer({
         progressIntervalRef.current = null
       }
     }
-  }, [completeCurrentTrack, currentTrack?.youtubeVideoId, ensureRequestedVideoLoaded, onProgressChange, setPlaybackLoading, trackDurationSeconds])
+  }, [completeCurrentTrack, allowedVideoId, ensureRequestedVideoLoaded, onProgressChange, setPlaybackLoading, trackDurationSeconds])
 
   useEffect(() => {
     if (!isPlayerReady || !playerRef.current) {
@@ -908,6 +932,7 @@ function BottomPlayer({
 
   function handleTogglePlayClick() {
     const nextPlaying = !isPlayingRef.current
+    if (nextPlaying && allowedVideoId) setShowVideo(true)
     runImmediatePlaybackSync(nextPlaying)
     onTogglePlay?.(nextPlaying)
   }
@@ -977,7 +1002,7 @@ function BottomPlayer({
       onClick={handleTogglePlayClick}
       disabled={!hasTrack}
       className="ui-raw ui-player-play tooltip-anchor"
-      aria-label={!hasTrack ? 'Play unavailable' : isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause' : 'Play'}
+      aria-label={!hasTrack ? 'Play unavailable' : !allowedVideoId ? 'Watch on YouTube' : isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause' : 'Play'}
       data-tooltip={!hasTrack ? '' : isPlaybackLoading ? 'Loading track' : isPlaying ? 'Pause playback' : 'Play track'}
     >
       {isPlaybackLoading ? (
@@ -1080,11 +1105,13 @@ function BottomPlayer({
           </span>
         </div>
 
-        {hasTrack && (
-          <div className="pointer-events-none absolute -left-[9999px] top-0 h-[200px] w-[200px] overflow-hidden opacity-0" aria-hidden="true">
-            <div ref={audioHostRef} />
-          </div>
-        )}
+        <MovableVideoDock visible={videoVisible} onClose={() => {
+          runImmediatePlaybackSync(false)
+          setShowVideo(false)
+          onTogglePlay?.(false)
+        }}>
+          <div ref={audioHostRef} />
+        </MovableVideoDock>
       </div>
 
       {mobileNav}
