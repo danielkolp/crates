@@ -1,3 +1,4 @@
+import { hasApiDataExpired } from '../utils/apiRetention'
 import { getDigLanes, getLaneSearch } from '../data/digLanes'
 // this file fetches YouTube results; default ordering is retained from the API.
 // it only uses the youtube data api v3.
@@ -73,7 +74,7 @@ const VIDEO_DETAILS_CACHE_TTL_MS = 12 * 60 * 60 * 1000
 const YOUTUBE_SEARCH_FIELDS =
   'etag,items(id/videoId,snippet(channelId,channelTitle,title,publishedAt))'
 const YOUTUBE_VIDEOS_FIELDS =
-  'etag,items(id,etag,snippet(publishedAt,channelId,channelTitle,title,description,tags,categoryId),statistics(viewCount,likeCount,commentCount),contentDetails(duration))'
+  'etag,items(id,etag,snippet(publishedAt,channelId,channelTitle,title,description,tags,categoryId),statistics(viewCount,likeCount,commentCount),contentDetails(duration),status(madeForKids,embeddable))'
 const QUOTA_USAGE_STORAGE_KEY = 'crateDigger.youtubeQuotaUsageEstimate'
 const SEARCH_LIST_MINUTE_LIMIT_STORAGE_KEY = 'crateDigger.youtubeSearchListMinuteUsage'
 const SEARCH_LIST_SESSION_ID_STORAGE_KEY = 'crateDigger.youtubeSearchListSessionId'
@@ -1007,20 +1008,34 @@ function logQuotaCacheHit(label, key) {
   })
 }
 
-// this returns cached data only while it is still fresh.
-function getFreshCacheEntry(cache, key) {
-  const entry = cache.get(key)
+// Hard retention is separate from how often an entry needs revalidation.
+export function purgeExpiredApiData(now = Date.now()) {
+  for (const cache of [searchCache, searchResultCache, videoDetailsCache, videoBatchCache]) {
+    for (const [key, entry] of cache) {
+      if (hasApiDataExpired(entry.cachedAt, now)) cache.delete(key)
+    }
+  }
+}
 
-  if (!entry || entry.expiresAt <= Date.now()) {
+export function clearCachedApiData() {
+  for (const cache of [searchCache, searchResultCache, videoDetailsCache, videoBatchCache]) {
+    cache.clear()
+  }
+}
+
+function getStaleCacheEntry(cache, key) {
+  const entry = cache.get(key)
+  if (!entry) return null
+  if (hasApiDataExpired(entry.cachedAt)) {
+    cache.delete(key)
     return null
   }
-
   return entry
 }
 
-// this returns cached data even if it is expired.
-function getStaleCacheEntry(cache, key) {
-  return cache.get(key) || null
+function getFreshCacheEntry(cache, key) {
+  const entry = getStaleCacheEntry(cache, key)
+  return entry && entry.expiresAt > Date.now() ? entry : null
 }
 
 // this stores data with an expiry time and optional etag.
@@ -1732,6 +1747,7 @@ function normalizeYouTubeVideo(video, filters = {}) {
     artworkUrl: youtubeVideoId ? `https://img.youtube.com/vi/${youtubeVideoId}/hqdefault.jpg` : '',
     thumbnailUrl: youtubeVideoId ? `https://img.youtube.com/vi/${youtubeVideoId}/hqdefault.jpg` : '',
     waveform: buildWaveformSeed(youtubeVideoId),
+    canEmbed: video.status?.madeForKids === false && video.status?.embeddable === true,
     embedUrl: youtubeVideoId ? `https://www.youtube.com/embed/${youtubeVideoId}` : '',
   }
 
@@ -1843,30 +1859,13 @@ async function fetchYouTubeJson(url, options = {}) {
         })
       }
 
-      try {
-        if (endpoint === 'search.list') {
-          reserveSearchListRequest()
-        }
-
-        recordQuotaUsage({
-          endpoint,
-          cost: quotaCost,
-          requestKey,
-          cacheStatus: 'retry-network',
-        })
-
-        response = await fetch(url)
-      } catch (retryError) {
-        if (cacheEntry?.data) {
-          return {
-            data: cacheEntry.data,
-            etag: cacheEntry.etag || '',
-            notModified: true,
-          }
-        }
-
-        throw retryError
-      }
+      recordQuotaUsage({
+        endpoint,
+        cost: quotaCost,
+        requestKey,
+        cacheStatus: 'retry-network',
+      })
+      response = await fetch(url)
     } else {
       throw error
     }
@@ -2023,7 +2022,7 @@ async function fetchYouTubeVideosByIds(apiKey, videoIds = []) {
       async (cacheEntry) => {
         const videosUrl = new URL('https://www.googleapis.com/youtube/v3/videos')
 
-        videosUrl.searchParams.set('part', 'snippet,statistics,contentDetails')
+        videosUrl.searchParams.set('part', 'snippet,statistics,contentDetails,status')
         videosUrl.searchParams.set('id', videoIdChunk.join(','))
         videosUrl.searchParams.set('fields', YOUTUBE_VIDEOS_FIELDS)
         videosUrl.searchParams.set('key', apiKey)
@@ -2264,6 +2263,17 @@ export async function addTrackToCrate(trackId, crateId) {
     trackId,
     crateId,
   }
+}
+
+// Reopen browser bookmarks with current public metadata. These lookups use
+// videos.list only; they do not consume search.list calls.
+export async function getSavedVideoDetails(trackIds = []) {
+  const apiKey = getApiKey()
+  const videoIds = [...new Set(trackIds.map(extractYouTubeVideoId).filter(Boolean))]
+  if (!apiKey) throw new Error('YouTube search is not configured.')
+  if (!videoIds.length) return []
+  const details = await fetchYouTubeVideosByIds(apiKey, videoIds)
+  return videoIds.map((id) => normalizeYouTubeVideo(details.get(id))).filter(Boolean)
 }
 
 // this fetches and normalizes one youtube video by id.

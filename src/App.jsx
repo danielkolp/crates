@@ -37,11 +37,15 @@ import {
   createDiscoverySeed,
   createNumericSeed,
   getLastSearchStatus,
+  getSavedVideoDetails,
+  clearCachedApiData,
+  purgeExpiredApiData,
   getSearchListRateLimitState,
   normalizeNumericSeed,
   searchTracks,
 } from './api/youtubeClient'
 import { selectDigResults } from './data/digLanes'
+import { getBookmarkIds, MAX_API_DATA_AGE_MS } from './utils/apiRetention'
 
 const SCREEN_TO_PATH = {
   digger: '/search',
@@ -241,6 +245,7 @@ function App() {
   const [searchRateLimit, setSearchRateLimit] = useState(() => getSearchListRateLimitState())
   const [rateLimitPreviewStartedAt, setRateLimitPreviewStartedAt] = useState(0)
   const [isDemoMode, setIsDemoMode] = useState(false)
+  const [bookmarkStatus, setBookmarkStatus] = useState('')
   const [allTracks, setAllTracks] = useState([])
   const [trackCatalog, setTrackCatalog] = useState({})
   const [selectedTrackId, setSelectedTrackId] = useState(null)
@@ -265,7 +270,10 @@ function App() {
   const [swipeTheme, setSwipeTheme] = useState(null)
   const [toasts, setToasts] = useState([])
 
-  const autoplayNextSwipeRef = useRef(false)
+  const isBookmarkPage = ['crates', 'liked', 'gems'].includes(activeScreen)
+  const bookmarkKey = useMemo(() => JSON.stringify(getBookmarkIds({
+    liked: likedTrackIds, gems: gemTrackIds, playlists: crates,
+  })), [likedTrackIds, gemTrackIds, crates])
   const toastTimersRef = useRef(new Map())
 
   const filteredTracks = useMemo(() => selectDigResults(allTracks, filters), [allTracks, filters])
@@ -273,7 +281,7 @@ function App() {
   const lanePreferences = JSON.stringify(Object.fromEntries(
     Object.entries(filters).filter(([key]) => !['sortBy', 'maxViews', 'lowViewsOnly'].includes(key)),
   ))
-  const isLegalPage = activeScreen === 'terms' || activeScreen === 'privacy'
+  const isDiscoveryPage = activeScreen === 'digger' || activeScreen === 'swipe'
   const currentLane = useMemo(() => createDiscoverySeed(
     currentDiscoverySeed, JSON.parse(lanePreferences),
   ).queryPlan[0], [currentDiscoverySeed, lanePreferences])
@@ -310,14 +318,6 @@ function App() {
       return searchRateLimit
     }
 
-    const now = Date.now()
-    const elapsedMs = Math.max(now - rateLimitPreviewStartedAt, 0)
-    const remainingMs = Math.max(RATE_LIMIT_PREVIEW_WINDOW_MS - elapsedMs, 0)
-
-    if (remainingMs <= 0) {
-      return searchRateLimit
-    }
-
     return {
       isLimited: true,
       reason: 'minute',
@@ -325,10 +325,10 @@ function App() {
       limit: 2,
       used: 2,
       callsInWindow: 2,
-      remainingMs,
-      resetAt: now + remainingMs,
+      remainingMs: RATE_LIMIT_PREVIEW_WINDOW_MS,
+      resetAt: rateLimitPreviewStartedAt + RATE_LIMIT_PREVIEW_WINDOW_MS,
       windowMs: RATE_LIMIT_PREVIEW_WINDOW_MS,
-      progress: 1 - (remainingMs / RATE_LIMIT_PREVIEW_WINDOW_MS),
+      progress: 0,
     }
   }, [rateLimitPreviewStartedAt, searchRateLimit])
 
@@ -453,6 +453,83 @@ function App() {
   }, [])
 
   useEffect(() => {
+    const stopPlaybackWhenHidden = () => {
+      if (!document.hidden) return
+      setIsPlaying(false)
+      setPlaybackCommand((prev) => prev.shouldPlay ? { ...prev, id: prev.id + 1, shouldPlay: false } : prev)
+    }
+    document.addEventListener('visibilitychange', stopPlaybackWhenHidden)
+    return () => document.removeEventListener('visibilitychange', stopPlaybackWhenHidden)
+  }, [])
+
+  useEffect(() => {
+    const openedAt = Date.now()
+    const expire = () => {
+      purgeExpiredApiData()
+      // Discard the whole rendered snapshot too. Reloading keeps the route
+      // and browser bookmarks, and avoids leaving old video data on screen.
+      if (Date.now() - openedAt >= MAX_API_DATA_AGE_MS) {
+        clearCachedApiData()
+        window.location.reload()
+      }
+    }
+    const timer = window.setTimeout(expire, MAX_API_DATA_AGE_MS)
+    const sweep = window.setInterval(expire, 60 * 60 * 1000)
+    window.addEventListener('focus', expire)
+    window.addEventListener('pageshow', expire)
+    document.addEventListener('visibilitychange', expire)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearInterval(sweep)
+      window.removeEventListener('focus', expire)
+      window.removeEventListener('pageshow', expire)
+      document.removeEventListener('visibilitychange', expire)
+    }
+  }, [])
+
+  useEffect(() => {
+    const ids = JSON.parse(bookmarkKey)
+    if (!isBookmarkPage || isDemoMode || !ids.length) return undefined
+    let active = true
+    let isRefreshing = false
+    let lastAttempt = 0
+    const refresh = async () => {
+      if (!active || isRefreshing || Date.now() - lastAttempt < 60_000) return
+      isRefreshing = true
+      lastAttempt = Date.now()
+      setBookmarkStatus('Checking saved tracks on YouTube…')
+      try {
+        const tracks = await getSavedVideoDetails(ids)
+        if (!active) return
+        const available = new Set(tracks.map((track) => track.id))
+        setTrackCatalog((previous) => {
+          const next = { ...previous }
+          for (const id of ids) if (!available.has(id)) delete next[id]
+          return addTracksToCatalog(next, tracks)
+        })
+        setBookmarkStatus(tracks.length === ids.length ? '' : 'Some saved videos are unavailable on YouTube. Your bookmarks are still saved.')
+      } catch {
+        if (active) setBookmarkStatus('Could not check YouTube right now. Your bookmarks are still saved.')
+      } finally {
+        isRefreshing = false
+      }
+    }
+    const begin = window.setTimeout(refresh, 0)
+    const recurring = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, 12 * 60 * 60 * 1000)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      active = false
+      window.clearTimeout(begin)
+      window.clearInterval(recurring)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [bookmarkKey, isBookmarkPage, isDemoMode])
+
+  useEffect(() => {
     saveCrates(crates)
   }, [crates])
 
@@ -494,7 +571,7 @@ function App() {
   }, [isDarkMode])
 
   useEffect(() => {
-    if (isDemoMode || isLegalPage) {
+    if (isDemoMode || !isDiscoveryPage) {
       return undefined
     }
 
@@ -589,7 +666,7 @@ function App() {
       window.clearTimeout(loadingTimer)
       window.clearTimeout(searchTimer)
     }
-  }, [currentDiscoverySeed, lanePreferences, digDeeperActive, digDeeperTags, searchRefreshKey, isDemoMode, isLegalPage])
+  }, [currentDiscoverySeed, lanePreferences, digDeeperActive, digDeeperTags, searchRefreshKey, isDemoMode, isDiscoveryPage])
 
   useEffect(() => {
     if (activeScreen !== 'swipe' || !swipeTrack || isLoadingTracks) {
@@ -597,26 +674,11 @@ function App() {
     }
 
     const syncTimer = window.setTimeout(() => {
-      const shouldAutoplay = autoplayNextSwipeRef.current
-      autoplayNextSwipeRef.current = false
-
       setSelectedTrackId(swipeTrack.id)
-
-      if (currentTrackId === swipeTrack.id) {
-        if (shouldAutoplay) {
-          setIsPlaying(true)
-          requestPlaybackSync(swipeTrack.id, true)
-        }
-
-        return
-      }
-
-      setCurrentTrackId(swipeTrack.id)
-      setIsPlaying(shouldAutoplay)
-      setPlayerProgress(0)
-
-      if (shouldAutoplay) {
-        requestPlaybackSync(swipeTrack.id, true)
+      if (currentTrackId !== swipeTrack.id) {
+        setCurrentTrackId(swipeTrack.id)
+        setIsPlaying(false)
+        setPlayerProgress(0)
       }
     }, 0)
 
@@ -637,11 +699,13 @@ function App() {
   }
 
   function requestPlaybackSync(trackId, shouldPlay) {
-    setPlaybackLoadingTrackId(trackId && shouldPlay ? trackId : null)
+    const canPlay = Boolean(shouldPlay && tracksById[trackId]?.canEmbed)
+    if (shouldPlay && !canPlay) setIsPlaying(false)
+    setPlaybackLoadingTrackId(trackId && canPlay ? trackId : null)
     setPlaybackCommand((prev) => ({
       id: prev.id + 1,
       trackId: trackId || null,
-      shouldPlay: Boolean(shouldPlay),
+      shouldPlay: canPlay,
     }))
   }
 
@@ -769,8 +833,15 @@ function App() {
     setSwipedTrackIds(targetIndex > 0 ? queue.slice(0, targetIndex).map((track) => track.id) : [])
   }
 
+  function openYouTubeIfNotEmbeddable(trackId) {
+    const track = tracksById[trackId]
+    if (!track?.youtubeVideoId || track.canEmbed) return false
+    window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(track.youtubeVideoId)}`, '_blank', 'noopener,noreferrer')
+    return true
+  }
+
   function handlePlayTrack(trackId) {
-    if (!trackId) {
+    if (!trackId || openYouTubeIfNotEmbeddable(trackId)) {
       return
     }
 
@@ -785,7 +856,7 @@ function App() {
   }
 
   function handleToggleTrackPlayback(trackId, nextPlaying = null) {
-    if (!trackId) {
+    if (!trackId || openYouTubeIfNotEmbeddable(trackId)) {
       return
     }
 
@@ -819,6 +890,7 @@ function App() {
       return
     }
 
+    if (shouldPlay && openYouTubeIfNotEmbeddable(currentTrackId)) return
     setIsPlaying(shouldPlay)
     requestPlaybackSync(currentTrackId, shouldPlay)
   }
@@ -1149,7 +1221,6 @@ function App() {
     const hasConsumedSwipeBatch = swipeQueue.length > 0 && nextSwiped.size >= swipeQueue.length
 
     if (hasConsumedSwipeBatch) {
-      autoplayNextSwipeRef.current = true
 
       if (!isDemoMode) {
         setSwipedTrackIds(nextSwipedTrackIds)
@@ -1166,8 +1237,9 @@ function App() {
       setPlayerProgress(0)
       setCurrentTrackId(nextTrack.id)
       setSelectedTrackId(nextTrack.id)
-      setIsPlaying(true)
-      requestPlaybackSync(nextTrack.id, true)
+      const continuePlaying = isPlaying && nextTrack.canEmbed
+      setIsPlaying(continuePlaying)
+      requestPlaybackSync(nextTrack.id, continuePlaying)
     }
   }
 
@@ -1275,6 +1347,9 @@ function App() {
               activeScreen === 'swipe' ? 'min-h-0 overflow-hidden' : 'min-h-0 overflow-y-auto',
             ].join(' ')}
           >
+            {isBookmarkPage && bookmarkKey !== '[]' && bookmarkStatus && (
+              <p role="status" className="panel mb-3 px-4 py-2 text-sm">{bookmarkStatus}</p>
+            )}
             <Routes>
               <Route path="/" element={<Navigate to="/search" replace />} />
 

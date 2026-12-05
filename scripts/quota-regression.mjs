@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import { getBookmarkIds, hasApiDataExpired, MAX_API_DATA_AGE_MS } from '../src/utils/apiRetention.js'
 import { selectDigResults } from '../src/data/digLanes.js'
 import { HISTORY_RETENTION_MS, pruneHistory } from '../src/utils/storage.js'
 
@@ -11,6 +12,14 @@ assert.deepEqual(pruneHistory([
   dated(start - HISTORY_RETENTION_MS + 1),
   dated(start + 1),
 ], start), [dated(start - HISTORY_RETENTION_MS + 1)])
+
+assert.equal(hasApiDataExpired(start, start + MAX_API_DATA_AGE_MS), true)
+assert.equal(hasApiDataExpired(start, start + MAX_API_DATA_AGE_MS - 1), false)
+assert.deepEqual(getBookmarkIds({
+  liked: ['yt-video000001', 'sample-app-id'],
+  gems: ['yt-video000001'],
+  playlists: [{ trackIds: ['yt-video000003'] }],
+}), ['yt-video000001', 'yt-video000003'])
 
 process.env.VITE_YOUTUBE_API_KEY = 'fixture-only'
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false } })
@@ -27,6 +36,7 @@ const fixture = ids.map((id, i) => ({
   },
   statistics: { viewCount: i === 0 ? '5000' : '1000', likeCount: i === 0 ? '1' : '400', commentCount: '0' },
   contentDetails: { duration: i === 3 ? 'PT20S' : 'PT5M' },
+  status: { embeddable: true, ...(i === 1 ? { madeForKids: true } : i === 0 ? { madeForKids: false } : {}) },
 }))
 
 try {
@@ -41,7 +51,8 @@ try {
     }
     assert.equal(url.pathname, '/youtube/v3/videos')
     // Reverse the details response to prove the app preserves search ordering.
-    return Response.json({ items: fixture.toReversed() })
+    const requested = url.searchParams.get('id').split(',')
+    return Response.json({ items: fixture.filter((item) => requested.includes(item.id)).toReversed() })
   }
   const filters = { discoverySeed: '12345678', style: 'UK Garage', hideShorts: true, musicTracksOnly: true }
   const lane = api.createDiscoverySeed(filters.discoverySeed, filters).queryPlan
@@ -56,12 +67,21 @@ try {
   assert.equal(calls[0].searchParams.get('maxResults'), '40')
   assert.equal(calls[1].searchParams.get('id'), ids.join(','))
   assert.deepEqual(tracks.map(({ youtubeVideoId }) => youtubeVideoId), ids.slice(0, 2))
+  assert.deepEqual(tracks.map(({ canEmbed }) => canEmbed), [true, false])
+  assert.equal(api.normalizeYouTubeVideoForTests(fixture[2]).canEmbed, false)
+  assert.match(calls[1].searchParams.get('part'), /status/)
   assert.equal(tracks.some((track) => 'gemScore' in track || 'rankScore' in track), false)
   assert.deepEqual(selectDigResults(tracks, { sortBy: 'relevance' }), tracks)
   assert.equal(selectDigResults(tracks, { maxViews: 1500 })[0].youtubeVideoId, ids[1])
   assert.equal(selectDigResults(tracks, { sortBy: 'likes' })[0].youtubeVideoId, ids[1])
   await api.searchTracks('', filters)
   assert.equal(calls.length, 2, 'Repeated identical digs should reuse the cache')
+  api.purgeExpiredApiData(Date.now() + MAX_API_DATA_AGE_MS)
+  const reopened = await api.getSavedVideoDetails(['yt-video000002', 'yt-video000001', 'yt-video999999'])
+  assert.deepEqual(reopened.map((track) => track.id), ['yt-video000002', 'yt-video000001'])
+  assert.equal(calls.length, 3)
+  assert.equal(calls.at(-1).pathname, '/youtube/v3/videos', 'Bookmarks revalidate without a search')
+  assert.equal(calls.at(-1).searchParams.get('id'), 'video000002,video000001,video999999')
 } finally {
   globalThis.fetch = liveFetch
   console.info = log
