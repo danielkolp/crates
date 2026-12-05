@@ -16,7 +16,7 @@ const MAX_VIEWS_OPTIONS = [
 ]
 
 const SORT_OPTIONS = [
-  { label: 'Recommended', value: 'gemScore' },
+  { label: 'YouTube relevance', value: 'relevance' },
   { label: 'Views', value: 'views' },
   { label: 'Likes', value: 'likes' },
   { label: 'Newest', value: 'newest' },
@@ -76,7 +76,7 @@ function ensureFilterDefaults(filters) {
     format: 'all',
     vibe: 'all',
     maxViews: 'any',
-    sortBy: 'gemScore',
+    sortBy: 'relevance',
     minGemScore: 'any',
     activeTags: [],
     tagMatchMode: 'all',
@@ -195,7 +195,7 @@ function FilterBar({
         format: 'all',
         vibe: 'all',
         maxViews: 'any',
-        sortBy: 'gemScore',
+        sortBy: 'relevance',
         minGemScore: 'any',
         activeTags: [],
         tagMatchMode: 'all',
@@ -231,7 +231,7 @@ function FilterBar({
   const hasActiveFilters =
     selectedGenre !== 'all' ||
     safeFilters.maxViews !== 'any' ||
-    safeFilters.sortBy !== 'gemScore' ||
+    safeFilters.sortBy !== 'relevance' ||
     advancedActiveItems > 0
 
   const quickTags = showMoreTags ? allTags.slice(0, 18) : allTags.slice(0, QUICK_TAG_LIMIT)
@@ -303,7 +303,7 @@ function FilterBar({
         <label className="min-w-0 space-y-1">
           <span className="muted-label">Sort</span>
           <select
-            value={strictMode ? 'gemScore' : safeFilters.sortBy}
+            value={strictMode ? 'relevance' : safeFilters.sortBy}
             onChange={(event) => updateFilter('sortBy', event.target.value)}
             className="input-select"
             disabled={strictMode}
