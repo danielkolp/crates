@@ -3995,6 +3995,13 @@
   background: #181818;
   color: white;
 }
+.ui-visible-video-panel {
+  transition: left 230ms cubic-bezier(.22, .72, .18, 1), top 230ms cubic-bezier(.22, .72, .18, 1);
+}
+.ui-visible-video-panel.is-dragging { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-visible-video-panel { transition: none; }
+}
 .ui-visible-video-panel[hidden] { display: none; }
 .ui-visible-video-header {
   display: flex;

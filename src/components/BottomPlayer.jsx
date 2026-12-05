@@ -200,6 +200,7 @@ function BottomPlayer({
   onProgressChange,
   onTrackEnd,
   onHeightChange,
+  dockBottomInset,
   hideSwipeActions = false,
   isDarkMode = false,
   mobileNav = null,
@@ -1105,7 +1106,7 @@ function BottomPlayer({
           </span>
         </div>
 
-        <MovableVideoDock visible={videoVisible} onClose={() => {
+        <MovableVideoDock visible={videoVisible} bottomInset={dockBottomInset} onClose={() => {
           runImmediatePlaybackSync(false)
           setShowVideo(false)
           onTogglePlay?.(false)

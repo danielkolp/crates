@@ -1607,6 +1607,7 @@ function App() {
           }
         }}
         onHeightChange={setPlayerReservedHeight}
+        dockBottomInset={playerReservedHeight + 12}
         hideSwipeActions={activeScreen === 'swipe'}
         isDarkMode={shouldApplyChromeDarkMode}
         mobileNav={<MobileTabBar activeScreen={activeScreen} onScreenChange={handleScreenChange} />}
