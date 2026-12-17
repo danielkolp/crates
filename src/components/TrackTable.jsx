@@ -14,6 +14,7 @@ function TrackTable({
   onToggleTrackPlayback,
   onSelectTrack,
   onClearFilters,
+  hasLoadedTracks = true,
 }) {
   const likedTrackIdSet = new Set(likedTrackIds)
 
@@ -36,10 +37,10 @@ function TrackTable({
     return (
       <section className="panel p-8">
         <EmptyState
-          title="No Tracks Match Your Filters"
-          description="Try a higher max view count or clear your filters."
+          title={hasLoadedTracks ? "No tracks match these filters" : "Nothing to play yet"}
+          description={hasLoadedTracks ? "Try clearing the filters." : "Try another search or pick a crate above."}
         />
-        {onClearFilters && <button type="button" className="ui-raw ui-chip-button mx-auto mt-3 block" onClick={onClearFilters}>Clear filters</button>}
+        {hasLoadedTracks && onClearFilters && <button type="button" className="ui-raw ui-chip-button mx-auto mt-3 block" onClick={onClearFilters}>Clear filters</button>}
       </section>
     )
   }

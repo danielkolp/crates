@@ -1,3 +1,4 @@
+import { normalizeDigQuery } from '../data/digChoices'
 import { hasApiDataExpired } from '../utils/apiRetention'
 import { getDigLanes, getLaneSearch } from '../data/digLanes'
 // this file fetches YouTube results; default ordering is retained from the API.
@@ -1319,7 +1320,7 @@ export function createDiscoverySeed(seedOrFilters, maybeFilters = {}) {
     ? createNumericSeed()
     : seedOrFilters
   const seedProfile = buildSeedProfile(seed, filters)
-  const queryPlan = buildSeededSearchQueries('', filters, seedProfile)
+  const queryPlan = buildSeededSearchQueries(filters.query, filters, seedProfile)
 
   return {
     ...seedProfile,
@@ -1460,7 +1461,8 @@ export function isLikelyLongFormMix(track) {
 export function buildSeededSearchQueries(query = '', filters = {}, seedProfile = buildSeedProfile(filters.discoverySeed, filters)) {
   const style = getSelectedDiscoveryStyle(filters)
   const rng = createSeededRandom(`${seedProfile.numericSeed}:curated-lanes-v1`)
-  const chosen = seededShuffle(getDigLanes(style), rng)[0]
+  const custom = normalizeDigQuery(query)
+  const chosen = custom ? [custom, '', 'Search'] : seededShuffle(getDigLanes(style), rng)[0]
   const [label, search, era] = chosen
   return [{
     index: 0,
@@ -1471,7 +1473,7 @@ export function buildSeededSearchQueries(query = '', filters = {}, seedProfile =
     accent: '',
     year: era,
     uploadWindow: null,
-    searchQuery: getLaneSearch(search, { ...filters, query }),
+    searchQuery: getLaneSearch(search, { ...filters, query: custom, activeTags: custom && style ? [style, ...(filters.activeTags || [])] : filters.activeTags }),
   }]
 }
 
@@ -2160,7 +2162,8 @@ export async function searchTracks(query = '', filters = {}) {
       setSearchStatus(
         'youtube',
         false,
-        'No YouTube API key found. Add VITE_YOUTUBE_API_KEY to enable live search.',
+        'Live search is unavailable in this build.',
+        { isError: true },
       )
 
       await wait(180)
@@ -2224,7 +2227,8 @@ export async function searchTracks(query = '', filters = {}) {
         setSearchStatus(
           'youtube',
           false,
-          'YouTube request failed. Try again or check your API key/quota.',
+          'Could not load a new dig. Try again in a moment.',
+          { isError: true },
         )
       }
 

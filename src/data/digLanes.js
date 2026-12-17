@@ -1,6 +1,20 @@
 // Editorial search shelves. These phrases are written by hand, not scored
 // from YouTube results, engagement, or listening behavior.
 const shelves = {
+  soul: [
+    ['Private-press soul', 'rare private press soul 45 original vinyl', 'Soul singles'],
+    ['Quiet storm deep cuts', 'obscure quiet storm r&b vinyl original', 'R&B'],
+    ['Soul-jazz instrumentals', 'rare soul jazz instrumental vinyl', 'Jazz & soul'],
+  ],
+  dub: [
+    ['Version sides', 'roots reggae dub version b side vinyl', 'Reggae & dub'],
+    ['Studio One versions', 'studio one reggae version vinyl original', 'Label dig'],
+  ],
+  global: [
+    ['West African vinyl', 'rare highlife afrobeat original vinyl single', 'Highlife & afrobeat'],
+    ['Brazilian grooves', 'obscure brazilian samba soul original vinyl', 'Brazilian records'],
+    ['Japanese jazz cuts', 'obscure japanese jazz fusion original vinyl', 'Jazz & fusion'],
+  ],
   garage: [
     ['White-label 2-step', 'uk garage 2 step white label vinyl', '1998–2004 records'],
     ['UKG B-sides', 'uk garage b side dub vinyl', 'Late ’90s / early ’00s'],

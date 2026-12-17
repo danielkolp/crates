@@ -241,9 +241,9 @@ function FilterBar({
     <section className="discover-filter-panel rounded-xl border border-zinc-200/70 bg-white p-4 shadow-[0_1px_1px_rgba(0,0,0,0.015)]">
       <div className="flex items-start justify-between gap-3 lg:items-end">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight">Discover Gems</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Refine results</h2>
           <p className="mt-1 text-xs text-zinc-500">
-            We dig through the noise so you don't have to.
+            Genre, format and tags start a new search. Views and sort only change this batch.
           </p>
         </div>
 

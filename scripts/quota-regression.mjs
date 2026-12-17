@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 import { clampDockPosition } from '../src/utils/videoDock.js'
 import { getBookmarkIds, hasApiDataExpired, MAX_API_DATA_AGE_MS } from '../src/utils/apiRetention.js'
+import { DIG_GROUPS, normalizeDigQuery } from '../src/data/digChoices.js'
 import { selectDigResults } from '../src/data/digLanes.js'
 import { HISTORY_RETENTION_MS, pruneHistory } from '../src/utils/storage.js'
 
@@ -62,6 +63,22 @@ try {
   assert.equal(lane.length, 1)
   assert.deepEqual(lane, api.createDiscoverySeed(filters.discoverySeed, filters).queryPlan)
   assert.match(lane[0].searchQuery, /uk garage/i)
+  const typed = 'Japanese jazz piano'
+  const customPlan = api.createDiscoverySeed(filters.discoverySeed, { query: typed }).queryPlan
+  assert.equal(customPlan.length, 1)
+  assert.equal(customPlan[0].label, typed)
+  assert.match(customPlan[0].searchQuery, /^Japanese jazz piano -shorts/)
+  for (const { entries } of DIG_GROUPS) {
+    for (const [, query] of entries) {
+      const [plan] = api.createDiscoverySeed(filters.discoverySeed, { query }).queryPlan
+      assert.ok(plan.searchQuery.startsWith(query + ' -shorts'))
+    }
+  }
+  assert.equal(normalizeDigQuery('  dusty   soul  vocals  '), 'dusty soul vocals')
+  const surprise = new Set(Array.from({ length: 100 }, (_, i) =>
+    api.createDiscoverySeed(String(12345678 + i), {}).queryPlan[0].label))
+  assert.ok([...surprise].some((label) => /soul|jazz|African|reggae|version/i.test(label)))
+
   assert.ok(new Set(Array.from({ length: 32 }, (_, i) =>
     api.createDiscoverySeed(String(12345678 + i), filters).queryPlan[0].label)).size > 2)
   const tracks = await api.searchTracks('', filters)
