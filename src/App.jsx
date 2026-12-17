@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import Sidebar from './components/Sidebar'
 import TopNav from './components/TopNav'
 import FilterBar from './components/FilterBar'
+import DigSearch from './components/DigSearch'
 import TrackTable from './components/TrackTable'
 import TrackDetails from './components/TrackDetails'
 import BottomPlayer from './components/BottomPlayer'
@@ -45,6 +46,7 @@ import {
   searchTracks,
 } from './api/youtubeClient'
 import { selectDigResults } from './data/digLanes'
+import { normalizeDigQuery } from './data/digChoices'
 import { getBookmarkIds, MAX_API_DATA_AGE_MS } from './utils/apiRetention'
 
 const SCREEN_TO_PATH = {
@@ -247,6 +249,9 @@ function App() {
   const [isDemoMode, setIsDemoMode] = useState(false)
   const [bookmarkStatus, setBookmarkStatus] = useState('')
   const [allTracks, setAllTracks] = useState([])
+  const [loadedLane, setLoadedLane] = useState(null)
+  const [digQuery, setDigQuery] = useState('')
+  const [showDigFilters, setShowDigFilters] = useState(false)
   const [trackCatalog, setTrackCatalog] = useState({})
   const [selectedTrackId, setSelectedTrackId] = useState(null)
   const [isWideLayout, setIsWideLayout] = useState(() => (
@@ -282,9 +287,6 @@ function App() {
     Object.entries(filters).filter(([key]) => !['sortBy', 'maxViews', 'lowViewsOnly'].includes(key)),
   ))
   const isDiscoveryPage = activeScreen === 'digger' || activeScreen === 'swipe'
-  const currentLane = useMemo(() => createDiscoverySeed(
-    currentDiscoverySeed, JSON.parse(lanePreferences),
-  ).queryPlan[0], [currentDiscoverySeed, lanePreferences])
   const tracksById = trackCatalog
   const playbackQueue = activeScreen === 'digger' ? filteredTracks : allTracks
   const selectedTrack = selectedTrackId ? tracksById[selectedTrackId] : null
@@ -335,10 +337,10 @@ function App() {
   const shouldShowSearchNotice =
     Boolean(searchStatus.message) &&
     !isLoadingTracks &&
-    !searchStatus.isQuotaExceeded &&
-    (searchStatus.usedFallback || allTracks.length === 0)
+    (!searchStatus.isQuotaExceeded || allTracks.length > 0) &&
+    (searchStatus.isQuotaExceeded || searchStatus.usedFallback || searchStatus.isRateLimited || searchStatus.isError || searchStatus.empty)
 
-  const shouldShowApiQuotaOverlay = Boolean(searchStatus.isQuotaExceeded) && !isDemoMode
+  const shouldShowApiQuotaOverlay = Boolean(searchStatus.isQuotaExceeded) && !isDemoMode && allTracks.length === 0
 
   const swipeThemeStyle =
     shouldUseSwipeTheme
@@ -589,11 +591,12 @@ function App() {
             ...JSON.parse(lanePreferences),
             digDeeperTags: digDeeperActive ? digDeeperTags : [],
             refreshKey: searchRefreshKey,
+            query: digQuery,
           })
           const discoverySeed = createDiscoverySeed(currentDiscoverySeed, searchFilters)
           const seedKey = normalizeNumericSeed(discoverySeed)
           const tracks = await searchTracks(
-            '',
+            digQuery,
             {
               ...searchFilters,
               discoverySeed,
@@ -609,13 +612,18 @@ function App() {
           const latestSearchStatus = getLastSearchStatus()
           setSearchRateLimit(getSearchListRateLimitState())
 
-          if (latestSearchStatus.isRateLimited) {
+          if (latestSearchStatus.isRateLimited || latestSearchStatus.isQuotaExceeded || latestSearchStatus.isError) {
             setSearchStatus(latestSearchStatus)
             return
           }
 
           setCurrentDiscoverySeed(seedKey)
+          if (tracks.length === 0) {
+            setSearchStatus({ ...latestSearchStatus, empty: true })
+            return
+          }
           setAllTracks(tracks)
+          setLoadedLane(discoverySeed.queryPlan[0])
 
           setTrackCatalog((prevCatalog) => addTracksToCatalog(prevCatalog, tracks))
 
@@ -624,7 +632,7 @@ function App() {
           )
 
           setCurrentTrackId((prev) =>
-            prev && tracks.some((track) => track.id === prev) ? prev : tracks[0]?.id ?? null,
+            prev || tracks[0]?.id || null,
           )
 
           setSwipedTrackIds([])
@@ -634,12 +642,10 @@ function App() {
 
           if (!isCancelled) {
             setSearchRateLimit(getSearchListRateLimitState())
-            setAllTracks([])
-            setSelectedTrackId(null)
-            setCurrentTrackId(null)
             setSearchStatus({
               source: 'youtube',
               usedFallback: false,
+              isError: true,
               isQuotaExceeded: Boolean(error?.isDailyQuotaExceeded || error?.quotaReason),
               isRateLimited: Boolean(error?.isSearchRateLimited),
               rateLimitReason: error?.rateLimitReason || '',
@@ -648,7 +654,7 @@ function App() {
               errorReason: error?.quotaReason || error?.reason,
               message: error?.isSearchRateLimited
                 ? error.message
-                : 'Search failed. Check your YouTube API key or quota.',
+                : 'Could not load a new dig. Try again in a moment.',
             })
           }
         } finally {
@@ -666,7 +672,7 @@ function App() {
       window.clearTimeout(loadingTimer)
       window.clearTimeout(searchTimer)
     }
-  }, [currentDiscoverySeed, lanePreferences, digDeeperActive, digDeeperTags, searchRefreshKey, isDemoMode, isDiscoveryPage])
+  }, [currentDiscoverySeed, lanePreferences, digQuery, digDeeperActive, digDeeperTags, searchRefreshKey, isDemoMode, isDiscoveryPage])
 
   useEffect(() => {
     if (activeScreen !== 'swipe' || !swipeTrack || isLoadingTracks) {
@@ -1154,18 +1160,36 @@ function App() {
     setSearchRefreshKey((prev) => prev + 1)
   }
 
-  function handleRegenerateSeed() {
+  function handleStartDig(query = '') {
+    if (isLoadingTracks || (!isDemoMode && (visibleSearchRateLimit.isLimited || searchStatus.isQuotaExceeded))) return
+    const nextQuery = normalizeDigQuery(query)
     setIsDemoMode(false)
     setIsLoadingTracks(true)
-    setSwipedTrackIds([])
-    setSearchStatus(DEFAULT_SEARCH_STATUS)
-    const preferences = JSON.parse(lanePreferences)
+    setFilters((prev) => withLockedTrackFilters({ ...DEFAULT_FILTERS, sortBy: prev.sortBy }))
+    setDigDeeperTags([])
+    setDigQuery(nextQuery)
     let seed = createNumericSeed()
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      if (createDiscoverySeed(seed, preferences).queryPlan[0].label !== currentLane.label) break
-      seed = createNumericSeed()
+    if (!nextQuery) {
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        if (createDiscoverySeed(seed, DEFAULT_FILTERS).queryPlan[0].label !== loadedLane?.label) break
+        seed = createNumericSeed()
+      }
     }
     setCurrentDiscoverySeed(normalizeNumericSeed(seed))
+  }
+
+  function handleClearFilters() {
+    setFilters((prev) => withLockedTrackFilters({ ...DEFAULT_FILTERS, sortBy: prev.sortBy }))
+    setDigDeeperTags([])
+    setSwipedTrackIds([])
+  }
+
+  function handleRegenerateSeed() {
+    if (!isDemoMode && (visibleSearchRateLimit.isLimited || searchStatus.isQuotaExceeded)) {
+      pushToast({ tone: 'info', title: 'New digs are paused', message: 'You can keep playing tracks from your current batch.' })
+      return
+    }
+    handleStartDig()
   }
 
   function handleSetDiscoverySeed() {
@@ -1195,6 +1219,7 @@ function App() {
     setIsLoadingTracks(true)
     setSwipedTrackIds([])
     setSearchStatus(DEFAULT_SEARCH_STATUS)
+    setDigQuery('')
     setCurrentDiscoverySeed(nextSeed)
     setSearchRefreshKey((prev) => prev + 1)
     navigate('/search')
@@ -1359,41 +1384,39 @@ function App() {
                   <div className="space-y-4">
                     {shouldShowSearchNotice && (
                       <div className="ui-notice flex flex-col gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-                        <span>{searchStatus.message}</span>
-                        {isDemoMode && (
+                        <span>{searchStatus.message}{allTracks.length > 0 && ' Your previous dig is still loaded.'}</span>
+                        {(isDemoMode || (!searchStatus.isQuotaExceeded && !visibleSearchRateLimit.isLimited && !searchStatus.usedFallback)) && (
                           <button
                             type="button"
                             onClick={handleRetryApiQuotaSearch}
                             className="h-8 shrink-0 rounded-lg border border-amber-900/40 bg-white/70 px-3 text-xs font-semibold transition hover:border-amber-950 hover:bg-amber-950 hover:text-white"
                           >
-                            Try Live Search
+                            {isDemoMode ? 'Try live search' : 'Retry dig'}
                           </button>
                         )}
                       </div>
                     )}
 
-                    {!isDemoMode && (
-                      <div className="panel flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
-                        <div>
-                          <p className="muted-label">Dig lane · Curated by Crates</p>
-                          <h2 className="text-sm font-bold">{currentLane.label}</h2>
-                        </div>
-                        <p className="muted-label">{currentLane.year}</p>
-                      </div>
-                    )}
-
-                    <FilterBar
-                      tracks={allTracks}
-                      filters={filters}
-                      onChangeFilters={setFilters}
-                      digDeeperTags={digDeeperTags}
-                      digDeeperActive={digDeeperActive}
-                      onClearDigDeeper={handleClearDigDeeper}
-                    />
+                    <DigSearch onDig={handleStartDig} onSurprise={() => handleStartDig()}
+                      isBusy={isLoadingTracks} isCoolingDown={!isDemoMode && visibleSearchRateLimit.isLimited}
+                      isQuotaExhausted={Boolean(searchStatus.isQuotaExceeded)}
+                      loadedLane={loadedLane} isDemoMode={isDemoMode}
+                      trackCount={allTracks.length} />
+                    <button type="button" className="ui-raw ui-chip-button min-h-11"
+                      aria-expanded={showDigFilters} aria-controls="dig-filters"
+                      onClick={() => setShowDigFilters((previous) => !previous)}>
+                      {showDigFilters ? 'Hide filters' : 'Filters & sort'}
+                    </button>
+                    <div id="dig-filters" hidden={!showDigFilters}>
+                      <FilterBar tracks={allTracks} filters={filters} onChangeFilters={setFilters}
+                        digDeeperTags={digDeeperTags} digDeeperActive={digDeeperActive}
+                        onClearDigDeeper={handleClearDigDeeper} />
+                    </div>
 
                     <TrackTable
                       tracks={filteredTracks}
-                      isLoading={isLoadingTracks}
+                      isLoading={isLoadingTracks && !allTracks.length}
+                      hasLoadedTracks={allTracks.length > 0}
                       onSelectTrack={handleInspectTrack}
                       onToggleTrackPlayback={handleToggleTrackPlayback}
                       selectedTrackId={selectedTrackId}
@@ -1404,6 +1427,7 @@ function App() {
                       playbackProgress={playerProgress}
                       likedTrackIds={likedTrackIds}
                       onLikeTrack={handleLikeTrack}
+                      onClearFilters={handleClearFilters}
                     />
                   </div>
                 }
@@ -1425,6 +1449,10 @@ function App() {
                     isPlaybackLoading={Boolean(swipeTrack && playbackLoadingTrackId === swipeTrack.id)}
                     isLiked={Boolean(swipeTrack && likedTrackIdSet.has(swipeTrack.id))}
                     onNewCrate={handleRegenerateSeed}
+                    onReplayBatch={() => setSwipedTrackIds([])}
+                    onClearFilters={handleClearFilters}
+                    filteredTrackCount={swipeQueue.length}
+                    isNewDigCoolingDown={!isDemoMode && visibleSearchRateLimit.isLimited}
                     onSave={handleSwipeSave}
                     onSkip={handleSwipeSkip}
                     onGem={handleSwipeGem}
@@ -1607,6 +1635,7 @@ function App() {
           }
         }}
         onHeightChange={setPlayerReservedHeight}
+        dockBottomInset={playerReservedHeight + 12}
         hideSwipeActions={activeScreen === 'swipe'}
         isDarkMode={shouldApplyChromeDarkMode}
         mobileNav={<MobileTabBar activeScreen={activeScreen} onScreenChange={handleScreenChange} />}

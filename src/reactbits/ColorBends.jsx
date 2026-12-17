@@ -138,6 +138,26 @@ export default function ColorBends({
 
   useEffect(() => {
     const container = containerRef.current;
+    if (!container) return;
+
+    // This layer is decorative. Keep the swipe interface usable if the
+    // browser or graphics driver cannot give Three.js a WebGL 2 context.
+    const canvas = document.createElement('canvas');
+    const contextAttributes = {
+      antialias: false,
+      powerPreference: 'high-performance',
+      alpha: true
+    };
+    let renderer;
+    try {
+      const context = canvas.getContext('webgl2', contextAttributes);
+      if (!context) return;
+      renderer = new THREE.WebGLRenderer({ ...contextAttributes, canvas, context });
+    } catch {
+      // The swipe workspace already supplies a static artwork-based background.
+      return;
+    }
+
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -173,11 +193,6 @@ export default function ColorBends({
     const mesh = new THREE.Mesh(geometry, material);
     scene.add(mesh);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      powerPreference: 'high-performance',
-      alpha: true
-    });
     rendererRef.current = renderer;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));

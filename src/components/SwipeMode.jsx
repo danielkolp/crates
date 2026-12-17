@@ -90,6 +90,10 @@ function SwipeMode({
   isPlaybackLoading = false,
   isLiked = false,
   onNewCrate,
+  onReplayBatch,
+  onClearFilters,
+  filteredTrackCount = 0,
+  isNewDigCoolingDown = false,
   onSave,
   onSkip,
   onGem,
@@ -610,9 +614,18 @@ function SwipeMode({
     return (
       <section className={`panel grid h-full min-h-0 place-items-center p-8 ${isDarkMode ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-900'}`}>
         <div className="space-y-2 text-center">
-          <p className="text-2xl font-semibold">No tracks in queue</p>
-          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>Try another shelf to find more tracks.</p>
-          <button type="button" className="ui-raw ui-chip-button" onClick={onNewCrate}>New crate</button>
+          <p className="text-2xl font-semibold">{filteredTrackCount ? 'End of this dig' : 'No tracks match'}</p>
+          <p className={isDarkMode ? 'text-zinc-300' : 'text-zinc-600'}>
+            {filteredTrackCount ? 'Replay this batch without using another search.' : 'Clear your filters or start another dig.'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {filteredTrackCount > 0
+              ? <button type="button" className="ui-raw ui-chip-button" onClick={onReplayBatch}>Replay this dig</button>
+              : <button type="button" className="ui-raw ui-chip-button" onClick={onClearFilters}>Clear filters</button>}
+            <button type="button" className="ui-raw ui-chip-button" disabled={isNewDigCoolingDown} onClick={onNewCrate}>
+              {isNewDigCoolingDown ? 'New dig cooling down' : 'Start a new dig'}
+            </button>
+          </div>
         </div>
       </section>
     )
@@ -705,7 +718,7 @@ function SwipeMode({
           </div>
 
           <div className="rounded-xl border border-dashed p-2.5" style={themedBoxStyle}>
-            <p className="muted-label mb-2" style={mutedLabelStyle}>Preloaded Next</p>
+            <p className="muted-label mb-2" style={mutedLabelStyle}>Up next</p>
             <div className="space-y-1">
               {nextTracks.length === 0 && (
                 <p className="text-sm" style={{ color: themedMutedTextColor }}>No next tracks.</p>
@@ -816,8 +829,9 @@ function SwipeMode({
                   <div className="swipe-card-meta p-2.5">
                     <div className="space-y-0.5">
                       <p className="swipe-card-title text-lg font-semibold tracking-tight md:text-xl">{track.title}</p>
-                      <p className="text-sm" style={{ color: themedMutedTextColor }}>{track.artist}</p>
-                      <p className="text-xs" style={{ color: themedMutedTextColor }}>{track.channelTitle}</p>
+                      <p className="text-xs" style={{ color: themedMutedTextColor }}>
+                        {track.youtubeVideoId ? `Via ${track.sourceChannelTitle || track.channelTitle || track.artist}` : track.artist}
+                      </p>
                     </div>
 
                     <div className="swipe-card-stats mt-2 grid grid-cols-3 gap-1 text-[11px] sm:text-xs">
@@ -847,7 +861,7 @@ function SwipeMode({
           </div>
 
           <p className="swipe-action-hint text-center text-[11px]" style={{ color: themedMutedTextColor }}>
-            Swipe left for X, right for heart, down for diamond
+            Swipe left to skip · right to save · down to mark a gem
           </p>
 
           <div className="swipe-action-row relative z-0 flex items-center justify-center gap-2.5 pt-0.5">

@@ -7,6 +7,7 @@ import {
   SiSpotify,
 } from 'react-icons/si'
 import YouTubeIcon from './YouTubeIcon'
+import { buildTrackSearchQuery } from '../utils/trackSearchQuery'
 
 const SEARCH_PLATFORMS = [
   {
@@ -48,17 +49,6 @@ const SEARCH_PLATFORMS = [
   },
 ]
 
-function buildTrackSearchQuery(track) {
-  const artist = String(track?.artist || track?.channelTitle || '').trim()
-  const title = String(track?.title || '').trim()
-
-  if (artist && title) {
-    return `${artist} - ${title}`
-  }
-
-  return title || artist
-}
-
 function TrackSearchLinks({
   track,
   variant = 'panel',
@@ -69,7 +59,7 @@ function TrackSearchLinks({
 }) {
   const query = buildTrackSearchQuery(track)
   const isSwipeVariant = variant === 'swipe'
-  const labelText = isSwipeVariant ? 'find elsewhere' : 'search track'
+  const labelText = 'Find this track elsewhere'
 
   if (!query) {
     return null

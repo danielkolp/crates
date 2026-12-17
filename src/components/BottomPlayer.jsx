@@ -200,6 +200,7 @@ function BottomPlayer({
   onProgressChange,
   onTrackEnd,
   onHeightChange,
+  dockBottomInset,
   hideSwipeActions = false,
   isDarkMode = false,
   mobileNav = null,
@@ -967,6 +968,7 @@ function BottomPlayer({
       data-tooltip="Skip track (same as swipe left)"
     >
       <img src={SKIP_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
+      {hideSwipeActions && <span className="ui-swipe-action-word" aria-hidden="true">Skip</span>}
     </button>
   )
 
@@ -980,6 +982,7 @@ function BottomPlayer({
       data-tooltip={isSwipeTrackLiked ? 'Saved to liked' : 'Save to liked tracks (same as swipe right)'}
     >
       <img src={SAVE_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
+      {hideSwipeActions && <span className="ui-swipe-action-word" aria-hidden="true">Save</span>}
     </button>
   )
 
@@ -993,6 +996,7 @@ function BottomPlayer({
       data-tooltip="Mark as gem (same as swipe down)"
     >
       <img src={GEM_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
+      {hideSwipeActions && <span className="ui-swipe-action-word" aria-hidden="true">Gem</span>}
     </button>
   )
 
@@ -1024,7 +1028,12 @@ function BottomPlayer({
         <div className="ui-player-track">
           {hasTrack ? (
             <img
-              src={currentTrack.artworkUrl}
+              src={currentTrack.artworkUrl || publicAsset('images/record-placeholder.svg')}
+              onError={(event) => {
+                const img = event.currentTarget
+                const fallback = publicAsset('images/record-placeholder.svg')
+                if (!img.src.endsWith(fallback)) img.src = fallback
+              }}
               alt={currentTrack.title}
               className="ui-player-art"
               loading="lazy"
@@ -1105,7 +1114,7 @@ function BottomPlayer({
           </span>
         </div>
 
-        <MovableVideoDock visible={videoVisible} onClose={() => {
+        <MovableVideoDock visible={videoVisible} bottomInset={dockBottomInset} onClose={() => {
           runImmediatePlaybackSync(false)
           setShowVideo(false)
           onTogglePlay?.(false)
