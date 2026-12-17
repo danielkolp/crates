@@ -85,8 +85,7 @@ function TopNav({
         {showRateLimit && (
           <span className="ui-cooldown group" aria-label={rateLimitAriaLabel}>
             <span className="mono inline-flex justify-center text-[11px] font-semibold sm:w-[5.75rem]">
-              <span className="group-hover:hidden">cooldown</span>
-              <span className="hidden group-hover:inline">{rateLimitHoverLabel}</span>
+              <span title={rateLimitAriaLabel}>{searchRateLimit?.reason === 'session' ? 'Dig limit reached' : `Dig in ${rateLimitHoverLabel}`}</span>
             </span>
             <span className="ui-cooldown-track hidden sm:block" aria-hidden="true">
               <span className="ui-cooldown-fill" style={{ width: rateLimitProgress }} />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { publicAsset } from '../utils/assetUrl'
 
 function clampChannel(value) {
   return Math.max(0, Math.min(255, Math.round(value)))
@@ -75,10 +76,10 @@ export function useArtworkTheme(artworkUrl, { isDarkMode = false } = {}) {
   const artworkCandidates = useMemo(() => getArtworkCandidates(artworkUrl), [artworkUrl])
   const artworkKey = artworkUrl || ''
   const artworkCandidateIndex = artworkFallback.key === artworkKey ? artworkFallback.index : 0
-  const artworkSrc = artworkCandidates[artworkCandidateIndex] || ''
+  const artworkSrc = artworkCandidates[artworkCandidateIndex] || publicAsset('images/record-placeholder.svg')
 
   const handleArtworkError = useCallback(() => {
-    if (!artworkKey || artworkCandidateIndex >= artworkCandidates.length - 1) return
+    if (!artworkKey || artworkCandidateIndex >= artworkCandidates.length) return
 
     setArtworkFallback({
       key: artworkKey,

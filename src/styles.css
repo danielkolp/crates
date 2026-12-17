@@ -3995,6 +3995,13 @@
   background: #181818;
   color: white;
 }
+.ui-visible-video-panel {
+  transition: left 230ms cubic-bezier(.22, .72, .18, 1), top 230ms cubic-bezier(.22, .72, .18, 1);
+}
+.ui-visible-video-panel.is-dragging { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-visible-video-panel { transition: none; }
+}
 .ui-visible-video-panel[hidden] { display: none; }
 .ui-visible-video-header {
   display: flex;
@@ -4026,3 +4033,28 @@
 }
 .ui-visible-video-grip:active { cursor: grabbing; }
 .ui-visible-video-grip:focus-visible { outline: 2px solid currentColor; }
+
+/* Keep touch actions legible without depending on hover. */
+.crates-quick-dig .ui-chip-button[aria-pressed="true"] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+.crates-quick-dig .ui-chip-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.ui-swipe-action-word { display: none; }
+@media (max-width: 767px) {
+  .ui-player .ui-player-action.ui-swipe-dup {
+    min-width: 44px;
+    min-height: 44px;
+    align-content: center;
+    gap: 1px;
+    border-radius: 10px;
+  }
+  .ui-player .ui-swipe-action-word {
+    display: block;
+    font-size: 9px;
+    line-height: 1;
+  }
+}

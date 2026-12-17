@@ -247,6 +247,7 @@ function App() {
   const [isDemoMode, setIsDemoMode] = useState(false)
   const [bookmarkStatus, setBookmarkStatus] = useState('')
   const [allTracks, setAllTracks] = useState([])
+  const [loadedLane, setLoadedLane] = useState(null)
   const [trackCatalog, setTrackCatalog] = useState({})
   const [selectedTrackId, setSelectedTrackId] = useState(null)
   const [isWideLayout, setIsWideLayout] = useState(() => (
@@ -336,7 +337,7 @@ function App() {
     Boolean(searchStatus.message) &&
     !isLoadingTracks &&
     !searchStatus.isQuotaExceeded &&
-    (searchStatus.usedFallback || allTracks.length === 0)
+    (searchStatus.usedFallback || searchStatus.isRateLimited || searchStatus.source === 'youtube')
 
   const shouldShowApiQuotaOverlay = Boolean(searchStatus.isQuotaExceeded) && !isDemoMode
 
@@ -616,6 +617,7 @@ function App() {
 
           setCurrentDiscoverySeed(seedKey)
           setAllTracks(tracks)
+          setLoadedLane(discoverySeed.queryPlan[0])
 
           setTrackCatalog((prevCatalog) => addTracksToCatalog(prevCatalog, tracks))
 
@@ -634,9 +636,6 @@ function App() {
 
           if (!isCancelled) {
             setSearchRateLimit(getSearchListRateLimitState())
-            setAllTracks([])
-            setSelectedTrackId(null)
-            setCurrentTrackId(null)
             setSearchStatus({
               source: 'youtube',
               usedFallback: false,
@@ -648,7 +647,7 @@ function App() {
               errorReason: error?.quotaReason || error?.reason,
               message: error?.isSearchRateLimited
                 ? error.message
-                : 'Search failed. Check your YouTube API key or quota.',
+                : 'Could not load a new dig. Try again in a moment.',
             })
           }
         } finally {
@@ -1154,7 +1153,23 @@ function App() {
     setSearchRefreshKey((prev) => prev + 1)
   }
 
+  function handlePickDigGenre(genre) {
+    setIsDemoMode(false)
+    setFilters((prev) => withLockedTrackFilters({ ...DEFAULT_FILTERS, sortBy: prev.sortBy, genre, style: genre }))
+    setDigDeeperTags([])
+  }
+
+  function handleClearFilters() {
+    setFilters((prev) => withLockedTrackFilters({ ...DEFAULT_FILTERS, sortBy: prev.sortBy }))
+    setDigDeeperTags([])
+    setSwipedTrackIds([])
+  }
+
   function handleRegenerateSeed() {
+    if (!isDemoMode && visibleSearchRateLimit.isLimited) {
+      pushToast({ tone: 'info', title: 'New digs are paused', message: 'You can keep playing tracks from your current batch.' })
+      return
+    }
     setIsDemoMode(false)
     setIsLoadingTracks(true)
     setSwipedTrackIds([])
@@ -1359,14 +1374,14 @@ function App() {
                   <div className="space-y-4">
                     {shouldShowSearchNotice && (
                       <div className="ui-notice flex flex-col gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-                        <span>{searchStatus.message}</span>
-                        {isDemoMode && (
+                        <span>{searchStatus.message}{allTracks.length > 0 && ' Your previous dig is still loaded.'}</span>
+                        {(isDemoMode || (!visibleSearchRateLimit.isLimited && !searchStatus.usedFallback)) && (
                           <button
                             type="button"
                             onClick={handleRetryApiQuotaSearch}
                             className="h-8 shrink-0 rounded-lg border border-amber-900/40 bg-white/70 px-3 text-xs font-semibold transition hover:border-amber-950 hover:bg-amber-950 hover:text-white"
                           >
-                            Try Live Search
+                            {isDemoMode ? 'Try live search' : 'Retry dig'}
                           </button>
                         )}
                       </div>
@@ -1375,12 +1390,22 @@ function App() {
                     {!isDemoMode && (
                       <div className="panel flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
                         <div>
-                          <p className="muted-label">Dig lane · Curated by Crates</p>
-                          <h2 className="text-sm font-bold">{currentLane.label}</h2>
+                          <p className="muted-label">{isLoadingTracks ? 'Loading dig' : 'Current dig'}</p>
+                          <h2 className="text-sm font-bold">{(loadedLane || currentLane).label}</h2>
                         </div>
-                        <p className="muted-label">{currentLane.year}</p>
+                        <p className="muted-label">{(loadedLane || currentLane).year}</p>
                       </div>
                     )}
+
+                    <div className="crates-quick-dig flex flex-wrap items-center gap-2" aria-label="Quick digs" role="group">
+                      <span className="muted-label">Start a genre dig</span>
+                      {['UK Garage', 'Speed Garage', 'Bassline'].map((genre) => (
+                        <button type="button" key={genre} className="ui-raw ui-chip-button"
+                          aria-pressed={(filters.style || filters.genre) === genre.toLowerCase()}
+                          disabled={isLoadingTracks || (!isDemoMode && visibleSearchRateLimit.isLimited)}
+                          onClick={() => handlePickDigGenre(genre.toLowerCase())}>{genre}</button>
+                      ))}
+                    </div>
 
                     <FilterBar
                       tracks={allTracks}
@@ -1404,6 +1429,7 @@ function App() {
                       playbackProgress={playerProgress}
                       likedTrackIds={likedTrackIds}
                       onLikeTrack={handleLikeTrack}
+                      onClearFilters={handleClearFilters}
                     />
                   </div>
                 }
@@ -1425,6 +1451,10 @@ function App() {
                     isPlaybackLoading={Boolean(swipeTrack && playbackLoadingTrackId === swipeTrack.id)}
                     isLiked={Boolean(swipeTrack && likedTrackIdSet.has(swipeTrack.id))}
                     onNewCrate={handleRegenerateSeed}
+                    onReplayBatch={() => setSwipedTrackIds([])}
+                    onClearFilters={handleClearFilters}
+                    filteredTrackCount={swipeQueue.length}
+                    isNewDigCoolingDown={!isDemoMode && visibleSearchRateLimit.isLimited}
                     onSave={handleSwipeSave}
                     onSkip={handleSwipeSkip}
                     onGem={handleSwipeGem}
@@ -1607,6 +1637,7 @@ function App() {
           }
         }}
         onHeightChange={setPlayerReservedHeight}
+        dockBottomInset={playerReservedHeight + 12}
         hideSwipeActions={activeScreen === 'swipe'}
         isDarkMode={shouldApplyChromeDarkMode}
         mobileNav={<MobileTabBar activeScreen={activeScreen} onScreenChange={handleScreenChange} />}
