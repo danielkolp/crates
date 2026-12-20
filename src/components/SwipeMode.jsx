@@ -48,6 +48,7 @@ function SwipeMode({
     pointer.current = null
     const card = cardRef.current
     if (card) {
+      card.closest('.record-deck__sleeve')?.style.removeProperty('--next-lift')
       delete card.dataset.dragging
       delete card.dataset.intent
       card.style.removeProperty('transform')
@@ -69,6 +70,7 @@ function SwipeMode({
     const { title } = track
     const apply = () => {
       exit.current = null
+      active.closest('.record-deck__sleeve')?.style.removeProperty('--next-lift')
       delete active.dataset.exit
       delete active.dataset.intent
       active.style.removeProperty('transform')
@@ -82,6 +84,7 @@ function SwipeMode({
     pointer.current = null
     delete active.dataset.dragging
     active.dataset.intent = action
+    active.closest('.record-deck__sleeve')?.style.setProperty('--next-lift', '0px')
     setDragReady(true)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       apply()
@@ -141,6 +144,7 @@ function SwipeMode({
       card.dataset.dragging = ''
       card.style.transform = `translate3d(${dx}px, ${touch ? 0 : dy * 0.55}px, 0) rotate(${Math.max(-11, Math.min(11, dx / 15))}deg)`
       const action = gestureAction(dx, dy, threshold * 0.67, touch)
+      card.closest('.record-deck__sleeve')?.style.setProperty('--next-lift', `${Math.round(-14 * Math.min(1, Math.abs(dx) / threshold))}px`)
       if (action) card.dataset.intent = action
       else delete card.dataset.intent
     })
@@ -165,7 +169,7 @@ function SwipeMode({
     <section className={`record-deck${isDarkMode ? ' record-deck--dark' : ''}`} aria-label="Swipe Mode">
       <div className="record-deck__wrap">
         <header className="record-deck__header">
-          <div><p className="record-deck__eyebrow">Crates / Discover</p><h2>Swipe Mode</h2></div>
+          <div><p className="record-deck__eyebrow">Find your next record</p><h2>Swipe Mode</h2></div>
           {genreOptions.length > 0 && (
             <GenreDropdown value={selectedStyle} options={genreOptions} totalCount={tracks.length}
               onChange={(value) => onChangeFilters?.((prev) => ({ ...prev, genre: value, style: value }))}
@@ -189,6 +193,7 @@ function SwipeMode({
             <div className="record-deck__main">
               <div className="record-deck__cardtop"><span>Now digging</span><span>{remainingCount || 1} left</span></div>
               <div className="record-deck__sleeve">
+                {next && <div className="record-deck__back-sleeve" aria-hidden="true" /> }
                 <article ref={cardRef} key={trackId} className="record-deck__card" aria-label={track.title}
                   onPointerDown={start} onPointerMove={move} onPointerUp={finish}
                   onPointerCancel={cancel} onLostPointerCapture={cancel}>
@@ -209,7 +214,7 @@ function SwipeMode({
                 <button type="button" onClick={() => commit('skip')} aria-label="Skip track"><LuArrowLeft aria-hidden="true" />{LABELS.skip}</button>
                 <button type="button" className="record-deck__play" aria-label={playbackLabel} onClick={() => onTogglePlayback?.()}>
                   {isPlaybackLoading ? <span className="playback-loading-spinner" aria-hidden="true" /> : isPlaying ? <LuPause aria-hidden="true" /> : <LuPlay aria-hidden="true" />}
-                  {isPlaybackLoading ? 'Loading' : isPlaying ? 'Pause' : track.canEmbed ? 'Play' : 'YouTube'}
+                  {isPlaybackLoading ? 'Loading' : isPlaying ? 'Pause' : track.canEmbed ? 'Play' : 'Watch'}
                 </button>
                 <button type="button" onClick={() => commit('save')} aria-label="Save track"><LuHeart aria-hidden="true" />{isLiked ? 'Saved' : LABELS.save}</button>
                 <button type="button" onClick={() => commit('gem')} aria-label="Gem track"><LuGem aria-hidden="true" />{LABELS.gem}</button>

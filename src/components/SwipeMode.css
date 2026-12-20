@@ -18,16 +18,22 @@
 .record-deck__grid { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); justify-content: center; gap: clamp(1rem, 4vw, 2.75rem); padding-top: .8rem; }
 .record-deck__main, .record-deck__aside { min-width: 0; }
 .record-deck__cardtop { display: flex; justify-content: space-between; margin-bottom: .45rem; }
-.record-deck__sleeve { position: relative; isolation: isolate; padding-right: clamp(1.4rem, 8%, 2.8rem); overflow: clip; overflow-clip-margin: 8px; }
-.record-deck__sleeve::before {
-  content: ''; position: absolute; z-index: -1; top: 9%; right: 0; width: 63%; aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, #eb884e 0 14%, transparent 14.5%), repeating-radial-gradient(circle, #22221e 0 3px, var(--deck-grooves) 3px 4px);
-  border: 1px solid #31312b;
+.record-deck__sleeve {
+  position: relative; isolation: isolate; margin-top: 10px;
+  padding-right: clamp(12px, 4.8%, 21px); overflow: clip; overflow-clip-margin: 12px;
 }
+.record-deck__back-sleeve {
+  position: absolute; z-index: -1; inset: 4px 1px 7px 13px;
+  border: 1px solid var(--deck-line); border-radius: 8px;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, #80808020 4px 5px), var(--deck-paper);
+  transform: translate3d(var(--next-lift, 0px), 0, 0) rotate(2.3deg);
+  transition: transform 160ms cubic-bezier(.22,.68,.22,1);
+}
+.record-deck__sleeve:has([data-dragging]) .record-deck__back-sleeve { transition: none; }
 .record-deck__card {
   position: relative; touch-action: pan-y; user-select: none; cursor: grab;
-  overflow: hidden; border: 1px solid var(--deck-line); border-radius: 12px;
-  background: var(--deck-paper); box-shadow: 0 2px 6px #18120d18;
+  overflow: hidden; border: 1px solid var(--deck-line); border-radius: 8px;
+  background: var(--deck-paper); box-shadow: 0 3px 12px #18120d2c;
   transition: transform 165ms cubic-bezier(.22,.68,.22,1), opacity 165ms ease;
 }
 .record-deck__card[data-dragging] { cursor: grabbing; transition: none; }
@@ -44,11 +50,15 @@
 .record-deck__stamps { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .record-deck__stamps span { grid-area: 1/1; opacity: 0; transform: rotate(-9deg) scale(.9); border: 2px solid currentColor; border-radius: 6px; padding: .2rem .55rem; color: #fff; background: #27221e; font-size: 1.45rem; font-weight: 850; text-transform: uppercase; transition: opacity 100ms, transform 100ms; }
 .record-deck__card[data-intent="skip"] [data-action="skip"], .record-deck__card[data-intent="save"] [data-action="save"], .record-deck__card[data-intent="gem"] [data-action="gem"] { opacity: 1; transform: rotate(-9deg); }
-.record-deck__actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: .65rem; }
+.record-deck__actions { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.55fr) minmax(0,.85fr) minmax(0,.85fr); gap: 5px; margin-top: .65rem; }
 .record-deck__actions button, .record-deck__empty button {
   min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .28rem;
   border-radius: 9px; border: 1px solid var(--deck-line); background: var(--deck-paper); color: var(--deck-ink);
   font-size: .76rem; font-weight: 700; padding: 0 .28rem;
+}
+.record-deck__actions button:not(.record-deck__play) { background: transparent; border-color: transparent; }
+@media (hover: hover) {
+  .record-deck__actions button:not(.record-deck__play):hover { background: var(--deck-paper); border-color: var(--deck-line); }
 }
 .record-deck__actions button:active { transform: translateY(1px); }
 .record-deck__actions svg { flex: none; width: .9rem; height: .9rem; }
@@ -77,11 +87,17 @@
   .record-deck__grid { grid-template-columns: minmax(0, 25rem); gap: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .record-deck__card, .record-deck__stamps span { transition: none; }
+  .record-deck__card, .record-deck__stamps span, .record-deck__back-sleeve { transition: none; }
+  .record-deck__back-sleeve { transform: rotate(2.3deg); }
 }
 
 /* The floating video is separate from the deck. Make room to scroll any
    covered controls above its default bottom position on narrow screens. */
 @media (max-width: 767px) {
   body:has(.ui-visible-video-panel:not([hidden])) .record-deck__wrap { padding-bottom: 16rem; }
+}
+@media (max-width: 480px) and (max-height: 640px) {
+  .record-deck__art { height: clamp(104px, 23dvh, 148px); }
+  .record-deck__header { padding-bottom: .45rem; }
+  .record-deck__wrap { padding-top: .4rem; }
 }
