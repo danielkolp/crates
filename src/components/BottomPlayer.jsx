@@ -1,10 +1,8 @@
 import MovableVideoDock from './MovableVideoDock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { publicAsset } from '../utils/assetUrl'
+import { LuArrowLeft, LuGem, LuHeart, LuPause, LuPlay, LuVolume1, LuVolume2, LuVolumeX } from 'react-icons/lu'
 
-const SAVE_ICON_SRC = publicAsset('images/heart.png')
-const GEM_ICON_SRC = publicAsset('images/diamond.png')
-const SKIP_ICON_SRC = publicAsset('images/x.png')
 const PLAY_SYNC_RETRY_DELAYS = [0, 80, 180, 360, 700, 1200, 2200, 4000, 6500, 10000]
 const DIRECT_PLAY_RETRY_DELAYS = [0, 120, 300, 700, 1400, 2600]
 
@@ -143,41 +141,30 @@ function getLoadedYouTubeVideoId(player) {
   }
 }
 
-function PlayIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M8 5.5v13l10-6.5L8 5.5Z" />
-    </svg>
-  )
+// Scripted playback must not start while a tab or the official iframe is hidden.
+function canStartYouTube(player) {
+  if (document.hidden) return false
+  const iframe = player?.getIframe?.()
+  if (!iframe?.isConnected || iframe.closest('[hidden]')) return false
+  const bounds = iframe.getBoundingClientRect()
+  if (bounds.width < 200 || bounds.height < 200) return false
+  const viewport = window.visualViewport
+  const left = viewport?.offsetLeft || 0
+  const top = viewport?.offsetTop || 0
+  const width = viewport?.width || window.innerWidth
+  const height = viewport?.height || window.innerHeight
+  const visibleWidth = Math.max(0, Math.min(bounds.right, left + width) - Math.max(bounds.left, left))
+  const visibleHeight = Math.max(0, Math.min(bounds.bottom, top + height) - Math.max(bounds.top, top))
+  return visibleWidth * visibleHeight > bounds.width * bounds.height / 2
 }
 
-function PauseIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M7 5h4v14H7V5Zm6 0h4v14h-4V5Z" />
-    </svg>
-  )
+function playVisibleYouTube(player) {
+  if (canStartYouTube(player)) player.playVideo?.()
 }
 
-function VolumeIcon({ volume, className = 'h-4 w-4' }) {
-  const level = Math.max(0, Math.min(Number(volume) || 0, 100))
-  const muted = level === 0
-  const low = level > 0 && level < 35
-  const high = level >= 35
-
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 14.5h3.8l4.2 3.6V5.9L8.3 9.5H4.5v5Z" />
-      {low && <path strokeLinecap="round" d="M16.2 10.2a3 3 0 0 1 0 3.6" />}
-      {high && (
-        <>
-          <path strokeLinecap="round" d="M16 8.6a5.1 5.1 0 0 1 0 6.8" />
-          <path strokeLinecap="round" d="M18.9 6.7a8.1 8.1 0 0 1 0 10.6" />
-        </>
-      )}
-      {muted && <path strokeLinecap="round" d="M16.1 9.6l3.9 4m0-4l-3.9 4" />}
-    </svg>
-  )
+function VolumeIcon({ volume }) {
+  const Icon = Number(volume) <= 0 ? LuVolumeX : Number(volume) < 35 ? LuVolume1 : LuVolume2
+  return <Icon className="h-4 w-4" aria-hidden="true" />
 }
 
 function BottomPlayer({
@@ -276,7 +263,7 @@ function BottomPlayer({
 
     trackEndedRef.current = false
 
-    if (shouldPlay) {
+    if (shouldPlay && canStartYouTube(player)) {
       player.loadVideoById(videoId)
       setPlaybackLoading(true)
     } else {
@@ -315,7 +302,7 @@ function BottomPlayer({
 
       if (shouldPlay) {
         if (loadedNextVideo || force || !playerIsPlaying) {
-          player.playVideo?.()
+          playVisibleYouTube(player)
         }
       } else if (force || playerIsPlaying) {
         player.pauseVideo?.()
@@ -346,7 +333,7 @@ function BottomPlayer({
           ensureRequestedVideoLoaded(videoId, { shouldPlay: true })
           player.unMute?.()
           player.setVolume?.(volumeRef.current)
-          player.playVideo?.()
+          playVisibleYouTube(player)
         } catch {
           // The IFrame API can throw while a video is still loading. Retries handle that path.
         }
@@ -599,7 +586,7 @@ function BottomPlayer({
                 ensureRequestedVideoLoaded(readyVideoId, { shouldPlay: isPlayingRef.current })
 
                 if (isPlayingRef.current) {
-                  playerRef.current?.playVideo()
+                  playVisibleYouTube(playerRef.current)
                 }
 
                 if (isPlayingRef.current) {
@@ -646,7 +633,7 @@ function BottomPlayer({
                 if (isPlayingRef.current && !trackEndedRef.current) {
                   setPlaybackLoading(true)
                   try {
-                    playerRef.current?.playVideo()
+                    playVisibleYouTube(playerRef.current)
                   } catch {
                     // Ignore occasional transient YouTube API errors.
                   }
@@ -732,7 +719,7 @@ function BottomPlayer({
           const seekSeconds = (clampedPercent / 100) * effectiveDuration
           playerRef.current?.seekTo(seekSeconds, true)
           if (isPlayingRef.current) {
-            playerRef.current?.playVideo()
+            playVisibleYouTube(playerRef.current)
           } else {
             playerRef.current?.pauseVideo()
           }
@@ -810,7 +797,7 @@ function BottomPlayer({
           ensureRequestedVideoLoaded(currentVideoIdRef.current, { shouldPlay: true })
           playerRef.current.unMute?.()
           playerRef.current.setVolume?.(volumeRef.current)
-          playerRef.current.playVideo?.()
+          playVisibleYouTube(playerRef.current)
         }
 
         if (duration > 0 && currentTime >= 0 && !playerVideoMismatch) {
@@ -903,7 +890,7 @@ function BottomPlayer({
         const seekSeconds = (clampedPercent / 100) * effectiveDuration
         playerRef.current?.seekTo(seekSeconds, true)
         if (isPlayingRef.current) {
-          playerRef.current?.playVideo()
+          playVisibleYouTube(playerRef.current)
         } else {
           playerRef.current?.pauseVideo()
         }
@@ -956,47 +943,42 @@ function BottomPlayer({
     onVolumeChange?.(clampedVolume)
   }
 
-  const swipeDupClass = hideSwipeActions ? 'ui-swipe-dup' : ''
-
-  const skipButton = (
+  const skipButton = hideSwipeActions ? null : (
     <button
       type="button"
       onClick={onSwipeSkip}
       disabled={swipeActionsDisabled}
-      className={`ui-raw ui-player-action is-skip tooltip-anchor ${swipeDupClass}`}
+      className={`ui-raw ui-player-action is-skip tooltip-anchor`}
       aria-label="Skip track"
       data-tooltip="Skip track (same as swipe left)"
     >
-      <img src={SKIP_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
-      {hideSwipeActions && <span className="ui-swipe-action-word" aria-hidden="true">Skip</span>}
+      <LuArrowLeft aria-hidden="true" className="h-[1.1rem] w-[1.1rem]" />
     </button>
   )
 
-  const saveButton = (
+  const saveButton = hideSwipeActions ? null : (
     <button
       type="button"
       onClick={onSwipeSave}
       disabled={swipeActionsDisabled}
-      className={`ui-raw ui-player-action is-save tooltip-anchor ${swipeDupClass} ${isSwipeTrackLiked ? 'is-on' : ''}`}
+      className={`ui-raw ui-player-action is-save tooltip-anchor ${isSwipeTrackLiked ? 'is-on' : ''}`}
       aria-label={isSwipeTrackLiked ? 'Saved to liked' : 'Save track'}
       data-tooltip={isSwipeTrackLiked ? 'Saved to liked' : 'Save to liked tracks (same as swipe right)'}
     >
-      <img src={SAVE_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
-      {hideSwipeActions && <span className="ui-swipe-action-word" aria-hidden="true">Save</span>}
+      <LuHeart aria-hidden="true" className="h-[1.1rem] w-[1.1rem]" />
     </button>
   )
 
-  const gemButton = (
+  const gemButton = hideSwipeActions ? null : (
     <button
       type="button"
       onClick={onSwipeGem}
       disabled={swipeActionsDisabled}
-      className={`ui-raw ui-player-action is-gem tooltip-anchor ${swipeDupClass}`}
+      className={`ui-raw ui-player-action is-gem tooltip-anchor`}
       aria-label="Gem track"
       data-tooltip="Mark as gem (same as swipe down)"
     >
-      <img src={GEM_ICON_SRC} alt="" className="h-[1.1rem] w-[1.1rem]" draggable={false} />
-      {hideSwipeActions && <span className="ui-swipe-action-word" aria-hidden="true">Gem</span>}
+      <LuGem aria-hidden="true" className="h-[1.1rem] w-[1.1rem]" />
     </button>
   )
 
@@ -1012,9 +994,9 @@ function BottomPlayer({
       {isPlaybackLoading ? (
         <span className="playback-loading-spinner playback-loading-spinner-sm" aria-hidden="true" />
       ) : isPlaying ? (
-        <PauseIcon />
+        <LuPause className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <PlayIcon />
+        <LuPlay className="h-4 w-4" aria-hidden="true" />
       )}
     </button>
   )
@@ -1040,7 +1022,7 @@ function BottomPlayer({
             />
           ) : (
             <span className="ui-player-art ui-player-art-empty" aria-hidden="true">
-              <PlayIcon className="h-4 w-4" />
+              <LuPlay className="h-4 w-4" aria-hidden="true" />
             </span>
           )}
           <div className="min-w-0">
