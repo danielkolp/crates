@@ -1,0 +1,73 @@
+/* Full-bleed field lives in the viewport, behind the scrollable deck.
+   Only the color layer moves; grain and text stay sharp and static. */
+#root .ui-main:has(> .record-deck) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  --deck-scrim: linear-gradient(126deg, #fff0d8c9 0%, #f4dfc792 53%, #f8ebd6bf 100%);
+  --deck-fallback: radial-gradient(ellipse at 12% 13%, #ffb784 0, transparent 58%),
+                   radial-gradient(ellipse at 87% 72%, #81a99e 0, transparent 70%), #dac5a3;
+  background: var(--deck-fallback);
+}
+#root .ui-main:has(> .record-deck--dark) {
+  --deck-scrim: linear-gradient(126deg, #110b19b8 0%, #12151a73 55%, #10121ba5 100%);
+  --deck-fallback: radial-gradient(ellipse at 12% 13%, #944c36 0, transparent 59%),
+                   radial-gradient(ellipse at 89% 72%, #2a6571 0, transparent 67%), #23182a;
+}
+#root .ui-main:has(> .record-deck)::before,
+#root .ui-main:has(> .record-deck)::after {
+  content: ''; position: absolute; pointer-events: none;
+}
+#root .ui-main:has(> .record-deck)::before {
+  z-index: -2; inset: -20%;
+  background: var(--deck-thumbnail, var(--deck-fallback)) center / cover;
+  filter: blur(63px) saturate(1.34);
+  animation: crates-color-drift 13s ease-in-out infinite alternate;
+}
+#root .ui-main:has(> .record-deck)::after {
+  z-index: -1; inset: 0;
+  background: url('./images/sleeve-grain.png') repeat, var(--deck-scrim);
+}
+#root .ui-main > .record-deck {
+  background: transparent; overflow-x: hidden; min-height: 0;
+}
+#root .record-deck--dark { --deck-muted: #f1e5d0; --deck-accent: #ffc3aa; }
+@keyframes crates-color-drift {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1.03) rotate(-3deg); }
+  42% { transform: translate3d(3%, 4%, 0) scale(1.13) rotate(2deg); }
+  100% { transform: translate3d(5%, -2%, 0) scale(1.06) rotate(5deg); }
+}
+@media (max-width: 767px) {
+  #root .ui-main:has(> .record-deck)::before { filter: blur(40px) saturate(1.34); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .ui-main:has(> .record-deck)::before { animation: none; transform: none; }
+}
+#root .record-deck__wrap { position: relative; }
+#root .record-deck__sleeve {
+  overflow: visible;
+}
+#root .record-deck__card {
+  box-shadow: 0 12px 34px #0909074d;
+}
+#root .record-deck__sleeve:has([data-dragging], [data-exit]) { z-index: 2; }
+#root .record-deck__actions button:not(.record-deck__play) {
+  background: color-mix(in srgb, var(--deck-paper) 78%, transparent);
+}
+#root .record-deck__hint, #root .record-deck__cardtop { text-shadow: 0 1px 3px #fff8; }
+#root .record-deck--dark .record-deck__hint, #root .record-deck--dark .record-deck__cardtop { text-shadow: 0 1px 3px #101019; }
+@media (min-width: 768px) {
+  #root .record-deck__wrap { max-width: 1060px; padding: clamp(1rem,3vw,2.65rem); }
+  #root .record-deck__grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(1.5rem,4.2vw,4rem); padding-top: 1.2rem; }
+  #root .record-deck__art { height: clamp(216px,42dvh,465px); }
+  #root .record-deck__aside { padding-top: 1.4rem; }
+  #root .record-deck__actions { margin-top: .82rem; gap: .65rem; }
+  #root .record-deck__actions button { min-height: 49px; font-size: .83rem; }
+  #root .record-deck__next { padding: .9rem 1rem; }
+}
+@media (max-width: 767px) {
+  #root .record-deck__sleeve { isolation: auto; }
+  #root .record-deck__back-sleeve { z-index: 0; }
+  #root .record-deck__card { z-index: 1; }
+}
