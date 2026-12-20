@@ -1,22 +1,22 @@
 import {
-  BsClockHistory,
-  BsCollectionPlay,
-  BsCompass,
-  BsGem,
-  BsHeart,
-  BsQuestionCircle,
-  BsStack,
-} from 'react-icons/bs'
+  LuHistory,
+  LuListMusic,
+  LuCompass,
+  LuGem,
+  LuHeart,
+  LuCircleHelp,
+  LuLayers3,
+} from 'react-icons/lu'
 
 // Single source of truth for app navigation (sidebar, top bar, mobile tab bar).
 export const NAV_ITEMS = [
-  { id: 'digger', label: 'Discover', shortLabel: 'Discover', icon: BsCompass },
-  { id: 'swipe', label: 'Swipe Mode', shortLabel: 'Swipe', icon: BsStack },
-  { id: 'crates', label: 'Playlists', shortLabel: 'Playlists', icon: BsCollectionPlay },
-  { id: 'liked', label: 'Liked', shortLabel: 'Liked', icon: BsHeart },
-  { id: 'gems', label: 'Gems', shortLabel: 'Gems', icon: BsGem, isGem: true },
-  { id: 'history', label: 'History', shortLabel: 'History', icon: BsClockHistory },
-  { id: 'how-it-works', label: 'How It Works', shortLabel: 'How', icon: BsQuestionCircle },
+  { id: 'digger', label: 'Discover', shortLabel: 'Discover', icon: LuCompass },
+  { id: 'swipe', label: 'Swipe Mode', shortLabel: 'Swipe', icon: LuLayers3 },
+  { id: 'crates', label: 'Playlists', shortLabel: 'Playlists', icon: LuListMusic },
+  { id: 'liked', label: 'Liked', shortLabel: 'Liked', icon: LuHeart },
+  { id: 'gems', label: 'Gems', shortLabel: 'Gems', icon: LuGem, isGem: true },
+  { id: 'history', label: 'History', shortLabel: 'History', icon: LuHistory },
+  { id: 'how-it-works', label: 'How It Works', shortLabel: 'How', icon: LuCircleHelp },
 ]
 
 const EXTRA_LABELS = {
