@@ -1,0 +1,154 @@
+/* Full-bleed field lives in the viewport, behind the scrollable deck.
+   Only the color layer moves; grain and text stay sharp and static. */
+#root .ui-main:has(> .record-deck) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  --deck-scrim: linear-gradient(126deg, #fff0d8c9 0%, #f4dfc792 53%, #f8ebd6bf 100%);
+  --deck-fallback: radial-gradient(ellipse at 12% 13%, #ffb784 0, transparent 58%),
+                   radial-gradient(ellipse at 87% 72%, #81a99e 0, transparent 70%), #dac5a3;
+  background: var(--deck-fallback);
+}
+#root .ui-main:has(> .record-deck--dark) {
+  --deck-scrim: linear-gradient(126deg, #110b19b8 0%, #12151a73 55%, #10121ba5 100%);
+  --deck-fallback: radial-gradient(ellipse at 12% 13%, #944c36 0, transparent 59%),
+                   radial-gradient(ellipse at 89% 72%, #2a6571 0, transparent 67%), #23182a;
+}
+#root .ui-main:has(> .record-deck)::before,
+#root .ui-main:has(> .record-deck)::after {
+  content: ''; position: absolute; pointer-events: none;
+}
+#root .ui-main:has(> .record-deck)::before {
+  z-index: -2; inset: -20%;
+  background: var(--deck-thumbnail, var(--deck-fallback)) center / cover;
+  filter: blur(63px) saturate(1.34);
+  animation: crates-color-drift 20s ease-in-out infinite alternate;
+}
+#root .ui-main:has(> .record-deck)::after {
+  z-index: -1; inset: 0;
+  background: var(--deck-scrim);
+}
+#root .ui-main > .record-deck {
+  background: transparent; overflow-x: hidden; min-height: 0;
+  position: relative; isolation: isolate;
+}
+#root .record-deck--dark { --deck-muted: #f1e5d0; --deck-accent: #ffc3aa; }
+@keyframes crates-color-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1.04); }
+  to { transform: translate3d(2%, 1%, 0) scale(1.12); }
+}
+@media (max-width: 767px) {
+  #root .ui-main:has(> .record-deck)::before { filter: blur(40px) saturate(1.34); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .ui-main:has(> .record-deck)::before { animation: none; transform: none; }
+}
+#root .record-deck__wrap { position: relative; }
+#root .record-deck__sleeve {
+  overflow: visible;
+}
+#root .record-deck__card {
+  box-shadow: 0 12px 34px #0909074d;
+}
+#root .record-deck__sleeve:has([data-dragging], [data-exit]) { z-index: 2; }
+#root .record-deck__actions button:not(.record-deck__play) {
+  background: color-mix(in srgb, var(--deck-paper) 78%, transparent);
+}
+#root .record-deck__hint, #root .record-deck__cardtop { text-shadow: 0 1px 3px #fff8; }
+#root .record-deck--dark .record-deck__hint, #root .record-deck--dark .record-deck__cardtop { text-shadow: 0 1px 3px #101019; }
+@media (min-width: 768px) {
+  #root .record-deck__wrap { max-width: 1060px; padding: clamp(1rem,3vw,2.65rem); }
+  #root .record-deck__grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(1.5rem,4.2vw,4rem); padding-top: 1.2rem; }
+  #root .record-deck__art { height: clamp(216px,42dvh,465px); }
+  #root .record-deck__aside { padding-top: 1.4rem; }
+  #root .record-deck__actions { margin-top: .82rem; gap: .65rem; }
+  #root .record-deck__actions button { min-height: 49px; font-size: .83rem; }
+  #root .record-deck__next { padding: .9rem 1rem; }
+}
+@media (max-width: 767px) {
+  #root .record-deck__sleeve { isolation: auto; }
+  #root .record-deck__back-sleeve { z-index: 0; }
+  #root .record-deck__card { z-index: 1; }
+}
+
+/* One composited palette layer and one texture layer. Freeze both under
+   the pointer, rather than repainting the scene during a swipe. */
+#root .ui-main[data-art-palette="ready"]:has(> .record-deck)::before {
+  background:
+    radial-gradient(ellipse at 22% 31%, var(--deck-color-1) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 24%, var(--deck-color-2) 0%, transparent 53%),
+    radial-gradient(ellipse at 56% 84%, var(--deck-color-3) 0%, transparent 65%),
+    color-mix(in srgb, var(--deck-color-2) 68%, var(--deck-color-1));
+  filter: none;
+  animation-name: crates-liquid-palette;
+  animation-duration: 20s;
+}
+@keyframes crates-liquid-palette {
+  from { transform: translate3d(-3%, -2%, 0) scale(1.05); }
+  to { transform: translate3d(3%, 2%, 0) scale(1.12); }
+}
+/* Two stationary noise fields vary in intensity, so individual speckles
+   shimmer rather than sliding across the record. */
+#root .record-deck::before,
+#root .record-deck::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url('./images/sleeve-grain.png') repeat;
+}
+#root .record-deck::before {
+  opacity: .77;
+  animation: crates-tv-grain-a .91s linear infinite;
+}
+#root .record-deck::after {
+  background-position: 37px 53px;
+  opacity: .15;
+  animation: crates-tv-grain-b .91s linear infinite;
+}
+@keyframes crates-tv-grain-a {
+  0%, 100% { opacity: .83; }
+  29% { opacity: .26; }
+  57% { opacity: .68; }
+  79% { opacity: .35; }
+}
+@keyframes crates-tv-grain-b {
+  0%, 100% { opacity: .14; }
+  29% { opacity: .69; }
+  57% { opacity: .30; }
+  79% { opacity: .65; }
+}
+#root .ui-main[data-swipe-active]:has(> .record-deck)::before,
+#root .ui-main[data-swipe-active] .record-deck::before,
+#root .ui-main[data-swipe-active] .record-deck::after { animation-play-state: paused; }
+#root .record-deck__card {
+  contain: layout paint style;
+}
+#root .ui-main[data-swipe-active] .record-deck__card,
+#root .ui-main[data-swipe-active] .record-deck__back-sleeve {
+  will-change: transform;
+}
+#root .record-deck__card[data-swipe-nudge] {
+  animation: crates-swipe-nudge 1.3s ease-in-out .8s 1 both;
+}
+@keyframes crates-swipe-nudge {
+  0%, 100% { translate: 0; rotate: 0deg; }
+  35% { translate: -10px; rotate: -1.3deg; }
+  69% { translate: 10px; rotate: 1.3deg; }
+}
+#root .record-deck__hint {
+  margin-top: .6rem;
+  font-size: .74rem;
+  font-weight: 650;
+}
+@media (hover: hover) and (pointer: fine) {
+  #root .record-deck__card {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231b1715' stroke='%23fff7e9' stroke-width='1.4'/%3E%3Cpath d='M8 16h16m-12-4-4 4 4 4m8-8 4 4-4 4' fill='none' stroke='%23fff7e9' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'/%3E%3C/svg%3E") 16 16, grab;
+  }
+  #root .ui-main[data-swipe-active] .record-deck__card { cursor: grabbing; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .ui-main:has(> .record-deck)::before,
+  #root .ui-main[data-art-palette="ready"]:has(> .record-deck)::before,
+  #root .record-deck::before,
+  #root .record-deck::after,
+  #root .record-deck__card[data-swipe-nudge] { animation: none; }
+}
