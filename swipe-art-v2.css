@@ -1,0 +1,54 @@
+/* Printed-sleeve texture, static between tracks. The thumbnail wash is a
+   single static image layer, never an animated shader or a canvas. */
+#root .record-deck {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  --deck-fallback: radial-gradient(ellipse at 14% 13%, #ffaf7a 0, transparent 60%), radial-gradient(ellipse at 88% 72%, #94aba0 0, transparent 71%), #dbc19c;
+  background: var(--deck-fallback);
+  --deck-scrim: linear-gradient(126deg,#fff0d8cf 0%,#f4dfc799 56%,#f8ebd6ca 100%);
+}
+#root .record-deck--dark {
+  --deck-fallback: radial-gradient(ellipse at 16% 10%, #804731 0, transparent 57%), radial-gradient(ellipse at 87% 67%, #31554d 0, transparent 68%), #251f2a;
+  --deck-scrim: linear-gradient(125deg,#140f1abf 0%,#11141a79 57%,#12131b9d 100%);
+  --deck-muted: #f1e5d0;
+  --deck-accent: #ffc3aa;
+}
+#root .record-deck::before, #root .record-deck::after { content: ''; position: absolute; pointer-events: none; }
+#root .record-deck::before {
+  z-index: -2; inset: 0;
+  background: var(--deck-thumbnail, none) center / cover;
+  filter: blur(56px) saturate(1.27);
+}
+#root .record-deck::after {
+  z-index: -1; inset: 0;
+  background: url('./images/sleeve-grain.png') repeat, var(--deck-scrim);
+}
+#root .record-deck__wrap { position: relative; }
+#root .record-deck__sleeve {
+  overflow: visible;
+}
+#root .record-deck__card {
+  box-shadow: 0 12px 34px #0909074d;
+}
+#root .record-deck__sleeve:has([data-dragging], [data-exit]) { z-index: 2; }
+#root .record-deck__actions button:not(.record-deck__play) {
+  background: color-mix(in srgb, var(--deck-paper) 78%, transparent);
+}
+#root .record-deck__hint, #root .record-deck__cardtop { text-shadow: 0 1px 3px #fff8; }
+#root .record-deck--dark .record-deck__hint, #root .record-deck--dark .record-deck__cardtop { text-shadow: 0 1px 3px #101019; }
+@media (min-width: 768px) {
+  #root .record-deck__wrap { max-width: 1060px; padding: clamp(1rem,3vw,2.65rem); }
+  #root .record-deck__grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(1.5rem,4.2vw,4rem); padding-top: 1.2rem; }
+  #root .record-deck__art { height: clamp(216px,42dvh,465px); }
+  #root .record-deck__aside { padding-top: 1.4rem; }
+  #root .record-deck__actions { margin-top: .82rem; gap: .65rem; }
+  #root .record-deck__actions button { min-height: 49px; font-size: .83rem; }
+  #root .record-deck__next { padding: .9rem 1rem; }
+}
+@media (max-width: 767px) {
+  #root .record-deck::before { filter: blur(38px) saturate(1.27); }
+  #root .record-deck__sleeve { isolation: auto; }
+  #root .record-deck__back-sleeve { z-index: 0; }
+  #root .record-deck__card { z-index: 1; }
+}
