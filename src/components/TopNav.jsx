@@ -1,4 +1,4 @@
-import { BsArrowRepeat, BsInfoCircle, BsMoonStarsFill, BsSunFill } from 'react-icons/bs'
+import { LuRefreshCw, LuInfo, LuMoon, LuSun } from 'react-icons/lu'
 import { publicAsset } from '../utils/assetUrl'
 import { getNavLabel } from './navItems'
 
@@ -77,7 +77,7 @@ function TopNav({
           aria-label="Disclaimer: Crates is not affiliated with loaded content. Videos and metadata are provided by YouTube."
           tabIndex={0}
         >
-          <BsInfoCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <LuInfo className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </div>
 
@@ -85,8 +85,7 @@ function TopNav({
         {showRateLimit && (
           <span className="ui-cooldown group" aria-label={rateLimitAriaLabel}>
             <span className="mono inline-flex justify-center text-[11px] font-semibold sm:w-[5.75rem]">
-              <span className="group-hover:hidden">cooldown</span>
-              <span className="hidden group-hover:inline">{rateLimitHoverLabel}</span>
+              <span title={rateLimitAriaLabel}>{searchRateLimit?.reason === 'session' ? 'Dig limit reached' : `Dig in ${rateLimitHoverLabel}`}</span>
             </span>
             <span className="ui-cooldown-track hidden sm:block" aria-hidden="true">
               <span className="ui-cooldown-fill" style={{ width: rateLimitProgress }} />
@@ -104,7 +103,7 @@ function TopNav({
             aria-label={`Regenerate crate (seed ${displaySeed})`}
             data-tooltip="New crate"
           >
-            <BsArrowRepeat className="h-4 w-4" aria-hidden="true" />
+            <LuRefreshCw className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
 
@@ -115,7 +114,7 @@ function TopNav({
           aria-label={isDarkMode ? 'Switch to light mode (why would you?)' : 'Switch to dark mode'}
           data-tooltip={isDarkMode ? 'Switch to light mode (why would you?)' : 'Switch to dark mode'}
         >
-          {isDarkMode ? <BsSunFill className="h-3.5 w-3.5" aria-hidden="true" /> : <BsMoonStarsFill className="h-3.5 w-3.5" aria-hidden="true" />}
+          {isDarkMode ? <LuSun className="h-3.5 w-3.5" aria-hidden="true" /> : <LuMoon className="h-3.5 w-3.5" aria-hidden="true" />}
         </button>
       </div>
     </header>

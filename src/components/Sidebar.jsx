@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BsArrowRepeat } from 'react-icons/bs'
+import { LuRefreshCw } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import { publicAsset } from '../utils/assetUrl'
 import { NAV_ITEMS } from './navItems'
@@ -285,7 +285,7 @@ function Sidebar({
                 onClick={onRegenerateSeed}
                 className="ui-raw ui-chip-button"
               >
-                <BsArrowRepeat className="h-3.5 w-3.5" aria-hidden="true" />
+                <LuRefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 New crate
               </button>
 

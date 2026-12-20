@@ -4,9 +4,9 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: 'Space Grotesk';
-  src: url('/fonts/SpaceGrotesk-VariableFont_wght.ttf') format('truetype-variations');
-  font-weight: 300 700;
+  font-family: 'Manrope';
+  src: url('/fonts/manrope-latin.woff2') format('woff2');
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
 }
@@ -189,7 +189,7 @@
   }
 
   body {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Manrope', system-ui, sans-serif;
     background:
       radial-gradient(circle at top left, rgba(253, 251, 244, 0.95), transparent 45%),
       linear-gradient(180deg, #fdfbf4 0%, #f1ece0 100%);
@@ -3987,13 +3987,20 @@
   position: fixed;
   right: 1rem;
   bottom: calc(var(--ui-player-h, 112px) + 12px);
-  z-index: 51;
+  z-index: 10001;
   width: min(320px, calc(100vw - 24px));
   padding: 0.5rem;
   border: 1px solid #777;
   border-radius: 0.75rem;
   background: #181818;
   color: white;
+}
+.ui-visible-video-panel {
+  transition: left 230ms cubic-bezier(.22, .72, .18, 1), top 230ms cubic-bezier(.22, .72, .18, 1);
+}
+.ui-visible-video-panel.is-dragging { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-visible-video-panel { transition: none; }
 }
 .ui-visible-video-panel[hidden] { display: none; }
 .ui-visible-video-header {
@@ -4026,3 +4033,28 @@
 }
 .ui-visible-video-grip:active { cursor: grabbing; }
 .ui-visible-video-grip:focus-visible { outline: 2px solid currentColor; }
+
+/* Keep touch actions legible without depending on hover. */
+.dig-search .ui-chip-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.dig-search input[type="search"] {
+  font-size: 16px;
+}
+
+.ui-swipe-action-word { display: none; }
+@media (max-width: 767px) {
+  .ui-player .ui-player-action.ui-swipe-dup {
+    min-width: 44px;
+    min-height: 44px;
+    align-content: center;
+    gap: 1px;
+    border-radius: 10px;
+  }
+  .ui-player .ui-swipe-action-word {
+    display: block;
+    font-size: 9px;
+    line-height: 1;
+  }
+}

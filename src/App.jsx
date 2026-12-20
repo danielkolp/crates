@@ -267,7 +267,6 @@ function App() {
   const [swipedTrackIds, setSwipedTrackIds] = useState([])
   const [searchRefreshKey, setSearchRefreshKey] = useState(0)
   const [currentDiscoverySeed, setCurrentDiscoverySeed] = useState(() => normalizeNumericSeed(createNumericSeed()))
-  const [swipeTheme, setSwipeTheme] = useState(null)
   const [toasts, setToasts] = useState([])
 
   const isBookmarkPage = ['crates', 'liked', 'gems'].includes(activeScreen)
@@ -312,7 +311,6 @@ function App() {
   const shouldApplyDarkMode = isDarkMode && activeScreen !== 'swipe'
   const shouldApplySwipeDarkMode = isDarkMode && activeScreen === 'swipe'
   const shouldApplyChromeDarkMode = isDarkMode
-  const shouldUseSwipeTheme = activeScreen === 'swipe' && swipeTheme
   const visibleSearchRateLimit = useMemo(() => {
     if (!rateLimitPreviewStartedAt) {
       return searchRateLimit
@@ -339,17 +337,6 @@ function App() {
     (searchStatus.usedFallback || allTracks.length === 0)
 
   const shouldShowApiQuotaOverlay = Boolean(searchStatus.isQuotaExceeded) && !isDemoMode
-
-  const swipeThemeStyle =
-    shouldUseSwipeTheme
-      ? {
-          '--swipe-main': swipeTheme.mainColor,
-          '--swipe-surface': swipeTheme.surfaceColor,
-          '--swipe-card': swipeTheme.cardColor,
-          '--swipe-accent': swipeTheme.accentColor,
-          '--swipe-text': swipeTheme.textColor,
-        }
-      : undefined
 
   const historyItems = useMemo(
     () =>
@@ -1304,11 +1291,11 @@ function App() {
       className={`app-grid overflow-hidden bg-zinc-100 text-zinc-900 ${
         shouldApplyDarkMode ? 'theme-dark' : ''
       } ${!isDarkMode ? 'theme-light-cream' : ''
-      } ${shouldUseSwipeTheme ? 'theme-swipe' : ''} ${
+      } ${
         shouldApplySwipeDarkMode ? 'theme-swipe-dark' : ''
       } ${activeScreen === 'digger' ? 'discover-tooltips-disabled' : ''
       } ${shouldApplyChromeDarkMode ? 'ui-dark' : ''}`}
-      style={{ height: `calc(100dvh - ${playerReservedHeight}px)`, '--ui-player-h': `${playerReservedHeight}px`, ...swipeThemeStyle }}
+      style={{ height: `calc(100dvh - ${playerReservedHeight}px)`, '--ui-player-h': `${playerReservedHeight}px` }}
     >
       <Sidebar
         activeScreen={activeScreen}
@@ -1425,13 +1412,17 @@ function App() {
                     isPlaybackLoading={Boolean(swipeTrack && playbackLoadingTrackId === swipeTrack.id)}
                     isLiked={Boolean(swipeTrack && likedTrackIdSet.has(swipeTrack.id))}
                     onNewCrate={handleRegenerateSeed}
+                    onReplayBatch={() => setSwipedTrackIds([])}
+                    onClearFilters={() => { setFilters(DEFAULT_FILTERS); setSwipedTrackIds([]) }}
+                    filteredTrackCount={swipeQueue.length}
+                    remainingCount={remainingSwipeTracks.length}
+                    isNewDigCoolingDown={!isDemoMode && visibleSearchRateLimit.isLimited}
                     onSave={handleSwipeSave}
                     onSkip={handleSwipeSkip}
                     onGem={handleSwipeGem}
                     onAddToPlaylist={handleAddTrackToPlaylist}
                     onCreatePlaylist={handleCreatePlaylist}
                     onTogglePlayback={handleSwipeTogglePlayback}
-                    onThemeChange={setSwipeTheme}
                   />
                 }
               />
@@ -1607,6 +1598,7 @@ function App() {
           }
         }}
         onHeightChange={setPlayerReservedHeight}
+        dockBottomInset={playerReservedHeight + 12}
         hideSwipeActions={activeScreen === 'swipe'}
         isDarkMode={shouldApplyChromeDarkMode}
         mobileNav={<MobileTabBar activeScreen={activeScreen} onScreenChange={handleScreenChange} />}
